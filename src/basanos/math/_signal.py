@@ -128,7 +128,7 @@ def shrink2id(matrix: np.ndarray, lamb: float = 1.0) -> np.ndarray:
         >>> shrink2id(m, lamb=0.5).tolist()
         [[1.5, 0.5], [0.5, 2.0]]
     """
-    return matrix * lamb + (1 - lamb) * np.eye(N=matrix.shape[0])
+    return np.asarray(matrix * lamb + (1 - lamb) * np.eye(N=matrix.shape[0]))
 
 
 def vol_adj(x: pl.Expr, vola: int, clip: float, min_samples: int = 2) -> pl.Expr:
