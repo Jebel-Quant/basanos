@@ -31,7 +31,8 @@ dependencies = [
     "jquantstats>=0.9",
     "numpy>=2.4",
     "plotly>=6.6.0",
-    "polars>=1.37.1",
+    "polars>=1.37.1; python_version < '3.15'",
+    "polars>=2.0.0; python_version >= '3.15'",  # polars 1.x Series methods return None on 3.15
     "pydantic>=2.12.5",
     "scipy>=1.17.0",
 ]
@@ -41,6 +42,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 authors = [
     { name = "Thomas Schmelzer", email = "thomas.schmelzer@gmail.com" },
