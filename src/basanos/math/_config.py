@@ -7,7 +7,6 @@ are re-exported here.
 """
 
 import logging
-from typing import TypeVar
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
@@ -28,10 +27,8 @@ class _SentinelType:
 
 _SENTINEL = _SentinelType()
 
-_T = TypeVar("_T")
 
-
-def _coalesce(override: _T | None, current: _T) -> _T:
+def _coalesce[T](override: T | None, current: T) -> T:
     """Return *override* when it is not ``None``, otherwise *current*.
 
     Helper for `BasanosConfig.replace`: a ``None`` override means
