@@ -5,7 +5,7 @@
 **Correlation-aware portfolio optimization and analytics for Python.**
 
 [![PyPI version](https://badge.fury.io/py/basanos.svg)](https://badge.fury.io/py/basanos)
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://pypi.org/project/basanos/)
+[![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://pypi.org/project/basanos/)
 [![Downloads](https://static.pepy.tech/personalized-badge/basanos?period=month&units=international_system&left_color=black&right_color=orange&left_text=PyPI%20downloads%20per%20month)](https://pepy.tech/project/basanos)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/jebel-quant/basanos/blob/main/LICENSE)
 [![CodeFactor](https://www.codefactor.io/repository/github/jebel-quant/basanos/badge)](https://www.codefactor.io/repository/github/jebel-quant/basanos)
@@ -364,7 +364,7 @@ uv run book/marimo/notebooks/shrinkage_guide.py
 uv run book/marimo/notebooks/diagnostics.py
 ```
 
-**Prerequisites**: Python ≥ 3.11 and `uv`. Each notebook's dependencies
+**Prerequisites**: Python ≥ 3.12 and `uv`. Each notebook's dependencies
 (marimo, basanos, numpy, polars, plotly, …) are resolved automatically by `uv`.
 If you are editing source code alongside the notebook, run `make install` first
 so the local package is available.

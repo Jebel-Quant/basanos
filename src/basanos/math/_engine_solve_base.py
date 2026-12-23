@@ -17,7 +17,7 @@ import dataclasses
 import datetime as dt
 import logging
 from enum import StrEnum
-from typing import TypeAlias, cast
+from typing import cast
 
 import numpy as np
 
@@ -70,11 +70,11 @@ class MatrixBundle:
 
 #: Yield type for `_iter_matrices`:
 #: ``(i, t, mask, bundle)`` where ``bundle`` is ``None`` during warmup/no-data.
-MatrixYield: TypeAlias = tuple[int, dt.date, np.ndarray, MatrixBundle | None]
+MatrixYield = tuple[int, dt.date, np.ndarray, MatrixBundle | None]
 
 #: Yield type for `_iter_solve`:
 #: ``(i, t, mask, pos_or_none, status)`` where ``pos_or_none`` is ``None`` only for warmup rows.
-SolveYield: TypeAlias = tuple[int, dt.date, np.ndarray, np.ndarray | None, SolveStatus]
+SolveYield = tuple[int, dt.date, np.ndarray, np.ndarray | None, SolveStatus]
 
 
 @dataclasses.dataclass(frozen=True)
