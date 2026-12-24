@@ -4,7 +4,7 @@
 #     "marimo==0.20.4",
 #     "basanos",
 #     "numpy>=2.0.0",
-#     "polars>=1.0.0",
+#     "polars>=2.0.0",
 #     "plotly>=6.0.0",
 # ]
 # [tool.uv.sources]
