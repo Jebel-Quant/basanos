@@ -209,7 +209,7 @@ def cell_08(clip_sweep, mu, prices, vola_sweep):
                 corr=_eff_corr,
                 clip=clip_sweep.value,
                 shrink=float(_lam),
-                aum=1_000_000,
+                aum=1_000_000_000,
             )
             try:
                 _eng = BasanosEngine(prices=prices, mu=mu, cfg=_cfg)
@@ -467,7 +467,7 @@ def cell_17(clip_sens, corr_sens, mu, prices, shrink_sens, vola_sens):
         corr=_eff_corr_s,
         clip=clip_sens.value,
         shrink=shrink_sens.value,
-        aum=1_000_000,
+        aum=1_000_000_000,
     )
     _eng_s = BasanosEngine(prices=prices, mu=mu, cfg=_cfg_s)
     port_s = _eng_s.portfolio
