@@ -72,7 +72,7 @@ def demo_mu(demo_prices: pl.DataFrame) -> pl.DataFrame:
 @pytest.fixture(scope="module")
 def demo_engine(demo_prices: pl.DataFrame, demo_mu: pl.DataFrame) -> BasanosEngine:
     """BasanosEngine with the notebook's default configuration (cell_09)."""
-    cfg = BasanosConfig(vola=16, corr=32, clip=3.5, shrink=0.5, aum=1_000_000)
+    cfg = BasanosConfig(vola=16, corr=32, clip=3.5, shrink=0.5, aum=1_000_000_000)
     return BasanosEngine(prices=demo_prices, mu=demo_mu, cfg=cfg)
 
 

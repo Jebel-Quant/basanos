@@ -74,7 +74,7 @@ def shrinkage_mu(shrinkage_prices: pl.DataFrame) -> pl.DataFrame:
 @pytest.fixture(scope="module")
 def shrinkage_engine(shrinkage_prices: pl.DataFrame, shrinkage_mu: pl.DataFrame) -> BasanosEngine:
     """BasanosEngine at the notebook's mid-range shrinkage value."""
-    cfg = BasanosConfig(vola=16, corr=32, clip=3.5, shrink=0.5, aum=1_000_000)
+    cfg = BasanosConfig(vola=16, corr=32, clip=3.5, shrink=0.5, aum=1_000_000_000)
     return BasanosEngine(prices=shrinkage_prices, mu=shrinkage_mu, cfg=cfg)
 
 
@@ -133,7 +133,7 @@ class TestShrinkageEngineApi:
         self, shrinkage_prices: pl.DataFrame, shrinkage_mu: pl.DataFrame, shrink: float
     ) -> None:
         """The engine builds successfully at every shrinkage level in the sweep."""
-        cfg = BasanosConfig(vola=16, corr=32, clip=3.5, shrink=shrink, aum=1_000_000)
+        cfg = BasanosConfig(vola=16, corr=32, clip=3.5, shrink=shrink, aum=1_000_000_000)
         engine = BasanosEngine(prices=shrinkage_prices, mu=shrinkage_mu, cfg=cfg)
         assert engine.cash_position.height == _N
 

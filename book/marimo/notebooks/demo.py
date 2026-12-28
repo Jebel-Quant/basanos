@@ -195,7 +195,7 @@ def cell_09(clip_slider, corr_slider, shrink_slider, vola_slider):
         corr=_effective_corr,
         clip=clip_slider.value,
         shrink=shrink_slider.value,
-        aum=1_000_000,
+        aum=1_000_000_000,
     )
     mo.callout(
         mo.md(
