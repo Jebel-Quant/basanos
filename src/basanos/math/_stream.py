@@ -8,7 +8,7 @@ exactly one row in O(N^2) time without revisiting the warmup history.
 The supporting pieces live in sibling modules so this file stays focused on the
 streaming loop itself:
 
-* :mod:`basanos.math._stream_state` — the mutable `_StreamState` carrier and the
+* :mod:`basanos.math._stream_state` — the mutable `StreamState` carrier and the
   frozen `StepResult` output.
 * :mod:`basanos.math._stream_math` — the pure EWMA recurrences and input
   validation helpers.
@@ -45,23 +45,23 @@ import polars as pl
 
 from ..exceptions import MissingDateColumnError
 from ._config import BasanosConfig, EwmaShrinkConfig, SlidingWindowConfig
-from ._engine_base import _BatchCore
-from ._engine_solve import SolveStatus, _SolveMixin
+from ._engine_base import BatchCore
+from ._engine_solve import SolveMixin, SolveStatus
 from ._stream_io import load_stream_archive, save_stream_archive
-from ._stream_math import _ewm_std_from_state, _ewm_vol_accumulators_from_batch, _resolve_step_vector
+from ._stream_math import ewm_std_from_state, ewm_vol_accumulators_from_batch, resolve_step_vector
 from ._stream_solve import solve_ewma_position, solve_sliding_window_position
 from ._stream_state import StepResult as StepResult
-from ._stream_state import _StreamState
+from ._stream_state import StreamState
 
 # Number of leading rows for which ``vol_adj`` cannot produce a value: row 0
 # has no log return, and row 1 has a single observation, for which the
 # bias-corrected EWMA std is undefined.  The correlation buffers seeded from
 # ``ret_adj`` therefore carry this many NaN prefix rows.
-_RET_ADJ_LEAD_IN = 2
+RET_ADJ_LEAD_IN = 2
 
 
 class BasanosStream:
-    """Incremental (streaming) optimiser backed by a single `_StreamState`.
+    """Incremental (streaming) optimiser backed by a single `StreamState`.
 
     After warming up on a historical batch via `from_warmup`, each call
     to `step` advances the internal state by exactly one row in
@@ -108,9 +108,9 @@ class BasanosStream:
 
     _cfg: BasanosConfig
     _assets: list[str]
-    _state: _StreamState
+    _state: StreamState
 
-    def __init__(self, cfg: BasanosConfig, assets: list[str], state: _StreamState) -> None:
+    def __init__(self, cfg: BasanosConfig, assets: list[str], state: StreamState) -> None:
         """Initialise from an explicit config, asset list, and state container."""
         object.__setattr__(self, "_cfg", cfg)
         object.__setattr__(self, "_assets", assets)
@@ -138,7 +138,7 @@ class BasanosStream:
     ) -> BasanosStream:
         """Build a `BasanosStream` from a historical warmup batch.
 
-        Runs the batch solve (`_BatchCore`, the base of `BasanosEngine`)
+        Runs the batch solve (`BatchCore`, the base of `BasanosEngine`)
         on the full warmup batch exactly once and extracts the minimal IIR-filter state required for
         subsequent `step` calls.  After this call, each `step`
         advances the optimiser in O(N^2) time without touching the warmup
@@ -183,7 +183,7 @@ class BasanosStream:
             raise MissingDateColumnError("prices")
 
         # 2. Build the batch core on the full warmup batch ------------------
-        engine = _BatchCore(prices=prices, mu=mu, cfg=cfg)
+        engine = BatchCore(prices=prices, mu=mu, cfg=cfg)
         assets = engine.assets
         n_assets = len(assets)
         n_rows = prices.height
@@ -217,7 +217,7 @@ class BasanosStream:
         # observations, matching Polars' effective behaviour for a
         # leading-NaN series.
         #
-        # Delegate to the shared helper _ewm_vol_accumulators_from_batch so
+        # Delegate to the shared helper ewm_vol_accumulators_from_batch so
         # that the batch and incremental recurrences share a single definition.
         beta_vola: float = (cfg.vola - 1) / cfg.vola
         beta_vola_sq: float = beta_vola**2
@@ -229,10 +229,10 @@ class BasanosStream:
                 log_ret[1:] = np.log(prices_np[1:] / prices_np[:-1])
                 pct_ret[1:] = prices_np[1:] / prices_np[:-1] - 1.0
 
-        vola_s_x, vola_s_x2, vola_s_w, vola_s_w2, vola_count = _ewm_vol_accumulators_from_batch(
+        vola_s_x, vola_s_x2, vola_s_w, vola_s_w2, vola_count = ewm_vol_accumulators_from_batch(
             log_ret, beta_vola, beta_vola_sq
         )
-        pct_s_x, pct_s_x2, pct_s_w, pct_s_w2, pct_count = _ewm_vol_accumulators_from_batch(
+        pct_s_x, pct_s_x2, pct_s_w, pct_s_w2, pct_count = ewm_vol_accumulators_from_batch(
             pct_ret, beta_vola, beta_vola_sq
         )
 
@@ -240,8 +240,8 @@ class BasanosStream:
         prev_cash_pos: np.ndarray = ws.prev_cash_pos
         prev_price: np.ndarray = prices_np[-1].copy()
 
-        # 6. Construct _StreamState and return ------------------------------
-        state = _StreamState(
+        # 6. Construct StreamState and return ------------------------------
+        state = StreamState(
             corr_ret_buf=corr_ret_buf,
             vola_s_x=vola_s_x,
             vola_s_x2=vola_s_x2,
@@ -268,7 +268,7 @@ class BasanosStream:
     def _warmup_threshold(cfg: BasanosConfig) -> int:
         """Return the step count at which warmup ends for the configured mode.
 
-        The sliding-window threshold adds ``_RET_ADJ_LEAD_IN`` so that
+        The sliding-window threshold adds ``RET_ADJ_LEAD_IN`` so that
         ``sw_ret_buf`` holds no NaN rows once warmup ends — ``ret_adj`` only
         starts at row 2, and ``_fit_sliding_factor_model`` would otherwise
         zero-fill the remaining NaN row into a fabricated observation.
@@ -279,7 +279,7 @@ class BasanosStream:
         for the same row.
         """
         if isinstance(cfg.covariance_config, SlidingWindowConfig):
-            return cfg.covariance_config.window + _RET_ADJ_LEAD_IN
+            return cfg.covariance_config.window + RET_ADJ_LEAD_IN
         return cfg.corr
 
     @staticmethod
@@ -302,7 +302,7 @@ class BasanosStream:
     ) -> None:
         """Cap the active-asset position change in place when a turnover limit is set."""
         if cfg.max_turnover is not None and status == SolveStatus.VALID:
-            new_cash_pos[mask] = _SolveMixin._apply_turnover_constraint(
+            new_cash_pos[mask] = SolveMixin._apply_turnover_constraint(
                 new_cash_pos[mask],
                 prev_cash_pos[mask],
                 cfg.max_turnover,
@@ -347,7 +347,7 @@ class BasanosStream:
         # to populate the EWM correlation matrix).
         #
         # SlidingWindowConfig: in_warmup is True for the first
-        # (window + _RET_ADJ_LEAD_IN - n_rows) calls when the warmup batch was
+        # (window + RET_ADJ_LEAD_IN - n_rows) calls when the warmup batch was
         # shorter than that.  During this period sw_ret_buf still contains NaN
         # rows — both the NaN padding and the ret_adj lead-in; each step shifts
         # one NaN out and appends a real row, so the buffer is fully populated
@@ -362,8 +362,8 @@ class BasanosStream:
         in_warmup: bool = state.step_count < _warmup_thresh
 
         # ── Resolve inputs to (N,) float64 arrays ──────────────────────────
-        new_p = _resolve_step_vector(new_prices, assets, n_assets, "new_prices")
-        new_m = _resolve_step_vector(new_mu, assets, n_assets, "new_mu")
+        new_p = resolve_step_vector(new_prices, assets, n_assets, "new_prices")
+        new_m = resolve_step_vector(new_mu, assets, n_assets, "new_mu")
 
         prev_p = state.prev_price
         beta_vola: float = (cfg.vola - 1) / cfg.vola
@@ -396,7 +396,7 @@ class BasanosStream:
         pct_count = state.pct_count + fin_pct.astype(int)
 
         # ── Compute vol-adjusted return (for the correlation IIR input) ─────
-        log_vol = _ewm_std_from_state(vola_s_x, vola_s_x2, vola_s_w, vola_s_w2, vola_count, min_samples=2)
+        log_vol = ewm_std_from_state(vola_s_x, vola_s_x2, vola_s_w, vola_s_w2, vola_count, min_samples=2)
         # min_samples=2 mirrors vol_adj: a single observation has no defined
         # bias-corrected std, so log_vol is NaN and vol_adj_val stays NaN.
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -440,7 +440,7 @@ class BasanosStream:
             return self._warmup_result(n_assets, date)
 
         # ── Compute EWMA volatility (pct-return std) — shared ───────────────
-        vola_vec = _ewm_std_from_state(pct_s_x, pct_s_x2, pct_s_w, pct_s_w2, pct_count, min_samples=cfg.vola)
+        vola_vec = ewm_std_from_state(pct_s_x, pct_s_x2, pct_s_w, pct_s_w2, pct_count, min_samples=cfg.vola)
 
         # ── Solve for position ───────────────────────────────────────────────
         mask = np.isfinite(new_p)

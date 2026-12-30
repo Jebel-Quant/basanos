@@ -1,6 +1,6 @@
 """Solve/position mixin for BasanosEngine.
 
-This private module contains `_SolveMixin`, which provides the
+This private module contains `SolveMixin`, which provides the
 ``_iter_matrices`` and ``_iter_solve`` generator methods.  Separating them
 from `optimizer` keeps the engine facade lean and makes
 the per-timestamp solve logic independently readable and testable.
@@ -19,25 +19,25 @@ from cvx.linalg import SingularMatrixError, inv_a_norm, solve
 from ._config import EwmaShrinkConfig, SlidingWindowConfig
 from ._engine_solve_base import MatrixBundle as MatrixBundle
 from ._engine_solve_base import MatrixYield as MatrixYield
+from ._engine_solve_base import SolvePrimitivesMixin
 from ._engine_solve_base import SolveStatus as SolveStatus
 from ._engine_solve_base import SolveYield as SolveYield
 from ._engine_solve_base import WarmupState as WarmupState
-from ._engine_solve_base import _SolvePrimitivesMixin
 from ._factor_model import FactorModel
 from ._signal import shrink2id
 
 if TYPE_CHECKING:
-    from ._engine_protocol import _EngineProtocol
+    from ._engine_protocol import EngineProtocol
 
 _logger = logging.getLogger(__name__)
 
 
-class _SolveMixin(_SolvePrimitivesMixin):
+class SolveMixin(SolvePrimitivesMixin):
     """Mixin that provides ``_iter_matrices`` and ``_iter_solve`` generators.
 
-    Inherits the stateless helpers from `_SolvePrimitivesMixin` and adds the
+    Inherits the stateless helpers from `SolvePrimitivesMixin` and adds the
     per-timestamp solve orchestration.  Consumers must also inherit from (or
-    satisfy the interface of) `_EngineProtocol` so that
+    satisfy the interface of) `EngineProtocol` so that
     ``self.assets``, ``self.prices``, ``self.mu``, ``self.cfg``, ``self.cor``,
     and ``self.ret_adj`` are all available.
     """
@@ -83,10 +83,10 @@ class _SolveMixin(_SolvePrimitivesMixin):
             pos = solve(matrix, expected_mu)
         except SingularMatrixError:
             return i, t, mask, np.zeros_like(expected_mu), SolveStatus.DEGENERATE
-        return _SolveMixin._denom_guard_yield(i, t, mask, expected_mu, pos, denom, denom_tol)
+        return SolveMixin._denom_guard_yield(i, t, mask, expected_mu, pos, denom, denom_tol)
 
     def _replay_positions(
-        self: _EngineProtocol,
+        self: EngineProtocol,
         risk_pos_np: np.ndarray,
         cash_pos_np: np.ndarray,
         vola_np: np.ndarray,
@@ -109,13 +109,13 @@ class _SolveMixin(_SolvePrimitivesMixin):
         max_to: float | None = self.cfg.max_turnover
         for i, _t, mask, pos, _status in self._iter_solve():
             if pos is not None:
-                new_cash = _SolveMixin._scale_to_cash(pos, vola_np[i, mask])
+                new_cash = SolveMixin._scale_to_cash(pos, vola_np[i, mask])
                 if max_to is not None and i > 0:
-                    new_cash = _SolveMixin._apply_turnover_constraint(new_cash, cash_pos_np[i - 1, mask], max_to)
+                    new_cash = SolveMixin._apply_turnover_constraint(new_cash, cash_pos_np[i - 1, mask], max_to)
                 risk_pos_np[i, mask] = new_cash * vola_np[i, mask]
                 cash_pos_np[i, mask] = new_cash
 
-    def _iter_matrices(self: _EngineProtocol) -> Generator[MatrixYield, None, None]:
+    def _iter_matrices(self: EngineProtocol) -> Generator[MatrixYield, None, None]:
         r"""Yield ``(i, t, mask, bundle)`` for every timestamp.
 
         ``bundle`` is a `MatrixBundle` wrapping the effective
@@ -148,12 +148,12 @@ class _SolveMixin(_SolvePrimitivesMixin):
         dates = self.prices["date"].to_list()
 
         if isinstance(self.cfg.covariance_config, EwmaShrinkConfig):
-            yield from _SolveMixin._iter_matrices_ewma(self, prices_num, dates)
+            yield from SolveMixin._iter_matrices_ewma(self, prices_num, dates)
         else:
-            yield from _SolveMixin._iter_matrices_sliding(self, prices_num, dates)
+            yield from SolveMixin._iter_matrices_sliding(self, prices_num, dates)
 
     def _iter_matrices_ewma(
-        self: _EngineProtocol,
+        self: EngineProtocol,
         prices_num: np.ndarray,
         dates: list[dt.date],
     ) -> Generator[MatrixYield, None, None]:
@@ -165,7 +165,7 @@ class _SolveMixin(_SolvePrimitivesMixin):
         """
         cor = self.cor
         for i, t in enumerate(dates):
-            mask = _SolveMixin._compute_mask(prices_num[i])
+            mask = SolveMixin._compute_mask(prices_num[i])
             if not mask.any():
                 yield i, t, mask, None
                 continue
@@ -174,7 +174,7 @@ class _SolveMixin(_SolvePrimitivesMixin):
             yield i, t, mask, MatrixBundle(matrix=matrix)
 
     def _iter_matrices_sliding(
-        self: _EngineProtocol,
+        self: EngineProtocol,
         prices_num: np.ndarray,
         dates: list[dt.date],
     ) -> Generator[MatrixYield, None, None]:
@@ -189,7 +189,7 @@ class _SolveMixin(_SolvePrimitivesMixin):
         win_k: int = sw_config.n_factors
         ret_adj_np = self.ret_adj.select(self.assets).to_numpy()
         for i, t in enumerate(dates):
-            mask = _SolveMixin._compute_mask(prices_num[i])
+            mask = SolveMixin._compute_mask(prices_num[i])
             if not mask.any() or i + 1 < win_w:
                 yield i, t, mask, None
                 continue
@@ -241,14 +241,14 @@ class _SolveMixin(_SolvePrimitivesMixin):
             pos_stack = np.linalg.solve(a_stack, mu_stack[..., np.newaxis])[..., 0]  # (G, n)
         except np.linalg.LinAlgError:
             # At least one matrix is singular — fall back to sequential per-row solve.
-            return _SolveMixin._sequential_solve_group(group, denom_tol)
+            return SolveMixin._sequential_solve_group(group, denom_tol)
 
         # Denominators: sqrt(mu_i^T A_i^{-1} mu_i) = sqrt(mu_i · pos_i).
         dots = (mu_stack * pos_stack).sum(axis=1)  # (G,)
         denoms = np.where(dots > 0.0, np.sqrt(dots), np.nan)
 
         for (i, t, mask, expected_mu, _matrix), pos, denom in zip(group, pos_stack, denoms, strict=True):
-            results[i] = _SolveMixin._denom_guard_yield(i, t, mask, expected_mu, pos, float(denom), denom_tol)
+            results[i] = SolveMixin._denom_guard_yield(i, t, mask, expected_mu, pos, float(denom), denom_tol)
 
         return results
 
@@ -263,7 +263,7 @@ class _SolveMixin(_SolvePrimitivesMixin):
         single ill-conditioned matrix does not abort the whole batch.
         """
         return {
-            i: _SolveMixin._compute_position(i, t, mask, expected_mu, MatrixBundle(matrix=matrix), denom_tol)
+            i: SolveMixin._compute_position(i, t, mask, expected_mu, MatrixBundle(matrix=matrix), denom_tol)
             for i, t, mask, expected_mu, matrix in group
         }
 
@@ -300,11 +300,11 @@ class _SolveMixin(_SolvePrimitivesMixin):
             `SolveYield` tuples in original row order.
         """
         # First pass: categorise each row as early-exit or a solve candidate.
-        all_results, solve_groups = _SolveMixin._partition_ewma_rows(mu_np, matrix_yields)
+        all_results, solve_groups = SolveMixin._partition_ewma_rows(mu_np, matrix_yields)
 
         # Second pass: batch-solve each mask group.
         for group in solve_groups.values():
-            all_results.update(_SolveMixin._batched_solve_group(group, denom_tol))
+            all_results.update(SolveMixin._batched_solve_group(group, denom_tol))
 
         # Yield in original row order.
         for i in range(len(matrix_yields)):
@@ -334,7 +334,7 @@ class _SolveMixin(_SolvePrimitivesMixin):
             if bundle is None:
                 early_results[i] = (i, t, mask, np.zeros(int(mask.sum())), SolveStatus.DEGENERATE)
                 continue
-            expected_mu, early = _SolveMixin._row_early_check(i, t, mask, mu_np[i])
+            expected_mu, early = SolveMixin._row_early_check(i, t, mask, mu_np[i])
             if early is not None:
                 early_results[i] = early
                 continue
@@ -342,7 +342,7 @@ class _SolveMixin(_SolvePrimitivesMixin):
 
         return early_results, solve_groups
 
-    def _iter_solve(self: _EngineProtocol) -> Generator[SolveYield, None, None]:
+    def _iter_solve(self: EngineProtocol) -> Generator[SolveYield, None, None]:
         r"""Yield ``(i, t, mask, pos_or_none, status)`` for every timestamp.
 
         Iterates `_iter_matrices` for the per-row covariance sub-matrix,
@@ -391,14 +391,14 @@ class _SolveMixin(_SolvePrimitivesMixin):
 
         if not isinstance(cov_config, SlidingWindowConfig):
             # EwmaShrinkConfig path: vectorised batch solve grouped by mask pattern.
-            yield from _SolveMixin._iter_solve_ewma_batched(mu_np, list(self._iter_matrices()), self.cfg.denom_tol)
+            yield from SolveMixin._iter_solve_ewma_batched(mu_np, list(self._iter_matrices()), self.cfg.denom_tol)
             return
 
         # SlidingWindowConfig path: sequential per-row solve (lazy factor models).
-        yield from _SolveMixin._iter_solve_sliding(self, mu_np, cov_config.window)
+        yield from SolveMixin._iter_solve_sliding(self, mu_np, cov_config.window)
 
     def _iter_solve_sliding(
-        self: _EngineProtocol,
+        self: EngineProtocol,
         mu_np: np.ndarray,
         win_w: int,
     ) -> Generator[SolveYield, None, None]:
@@ -410,15 +410,15 @@ class _SolveMixin(_SolvePrimitivesMixin):
         """
         for i, t, mask, bundle in self._iter_matrices():
             if bundle is None:
-                yield _SolveMixin._sliding_warmup_or_degenerate(i, t, mask, win_w)
+                yield SolveMixin._sliding_warmup_or_degenerate(i, t, mask, win_w)
                 continue
-            expected_mu, early = _SolveMixin._row_early_check(i, t, mask, mu_np[i])
+            expected_mu, early = SolveMixin._row_early_check(i, t, mask, mu_np[i])
             if early is not None:
                 yield early
                 continue
-            yield _SolveMixin._compute_position(i, t, mask, expected_mu, bundle, self.cfg.denom_tol)
+            yield SolveMixin._compute_position(i, t, mask, expected_mu, bundle, self.cfg.denom_tol)
 
-    def warmup_state(self: _EngineProtocol) -> WarmupState:
+    def warmup_state(self: EngineProtocol) -> WarmupState:
         """Return the final `WarmupState` after replaying the full batch.
 
         Encapsulates the position replay loop that was previously duplicated
@@ -461,6 +461,6 @@ class _SolveMixin(_SolvePrimitivesMixin):
         risk_pos_np = np.full((n_rows, len(assets)), np.nan, dtype=float)
         cash_pos_np = np.full((n_rows, len(assets)), np.nan, dtype=float)
 
-        _SolveMixin._replay_positions(self, risk_pos_np, cash_pos_np, vola_np)
+        SolveMixin._replay_positions(self, risk_pos_np, cash_pos_np, vola_np)
         prev_cash_pos = cash_pos_np[-1].copy()
         return WarmupState(prev_cash_pos=prev_cash_pos)

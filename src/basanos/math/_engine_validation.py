@@ -52,7 +52,7 @@ def _validate_positive_prices(prices: pl.DataFrame, assets: list[str]) -> None:
             raise NonPositivePricesError(asset)
 
 
-def _validate_null_fraction(prices: pl.DataFrame, assets: list[str], max_nan_fraction: float) -> None:
+def validate_null_fraction(prices: pl.DataFrame, assets: list[str], max_nan_fraction: float) -> None:
     """Reject asset columns whose null fraction exceeds configuration bounds."""
     n_rows = prices.height
     if n_rows == 0:
@@ -89,7 +89,7 @@ def _warn_short_sliding_window_data(prices: pl.DataFrame, cfg: BasanosConfig) ->
             )
 
 
-def _validate_inputs(prices: pl.DataFrame, mu: pl.DataFrame, cfg: BasanosConfig) -> None:
+def validate_inputs(prices: pl.DataFrame, mu: pl.DataFrame, cfg: BasanosConfig) -> None:
     """Validate ``prices``, ``mu``, and ``cfg`` for use with `BasanosEngine`.
 
     Checks that both DataFrames contain a ``'date'`` column, share identical
@@ -125,6 +125,6 @@ def _validate_inputs(prices: pl.DataFrame, mu: pl.DataFrame, cfg: BasanosConfig)
     _validate_shape_and_column_sets(prices, mu)
     assets = _numeric_assets(prices)
     _validate_positive_prices(prices, assets)
-    _validate_null_fraction(prices, assets, cfg.max_nan_fraction)
+    validate_null_fraction(prices, assets, cfg.max_nan_fraction)
     _validate_non_monotonic_prices(prices, assets)
     _warn_short_sliding_window_data(prices, cfg)

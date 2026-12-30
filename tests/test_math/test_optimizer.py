@@ -37,8 +37,8 @@ from basanos.exceptions import (
     ShapeMismatchError,
 )
 from basanos.math import BasanosConfig, BasanosEngine
-from basanos.math._engine_solve import SolveStatus, _SolveMixin
-from basanos.math._engine_validation import _validate_inputs, _validate_null_fraction
+from basanos.math._engine_solve import SolveMixin, SolveStatus
+from basanos.math._engine_validation import validate_inputs, validate_null_fraction
 from basanos.math.optimizer import SlidingWindowConfig
 
 # ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -469,18 +469,18 @@ def test_post_init_excessive_nan_respects_config(small_mu: pl.DataFrame) -> None
     )
 
 
-# ─── _validate_inputs: callable independently of BasanosEngine ───────────────
+# ─── validate_inputs: callable independently of BasanosEngine ───────────────
 
 
 def test_validate_inputs_callable_directly(small_prices: pl.DataFrame, small_mu: pl.DataFrame) -> None:
-    """_validate_inputs can be called directly without constructing a BasanosEngine."""
+    """validate_inputs can be called directly without constructing a BasanosEngine."""
     cfg = BasanosConfig(vola=4, corr=4, clip=3.0, shrink=0.5, aum=1e6)
     # valid inputs should return None without raising
-    assert _validate_inputs(small_prices, small_mu, cfg) is None
+    assert validate_inputs(small_prices, small_mu, cfg) is None
 
 
 def test_validate_inputs_raises_missing_date_directly() -> None:
-    """_validate_inputs raises MissingDateColumnError when called directly without BasanosEngine."""
+    """validate_inputs raises MissingDateColumnError when called directly without BasanosEngine."""
     cfg = BasanosConfig(vola=4, corr=4, clip=3.0, shrink=0.5, aum=1e6)
     prices_no_date = pl.DataFrame({"A": [1.0, 2.0], "B": [3.0, 4.0]})
     mu_ok = pl.DataFrame(
@@ -491,7 +491,7 @@ def test_validate_inputs_raises_missing_date_directly() -> None:
         }
     )
     with pytest.raises(MissingDateColumnError) as exc_info:
-        _validate_inputs(prices_no_date, mu_ok, cfg)
+        validate_inputs(prices_no_date, mu_ok, cfg)
     assert exc_info.value.frame_name == "prices"
 
 
@@ -2986,14 +2986,14 @@ class TestMaxTurnoverConstraint:
         )
 
 
-# ── _SolveMixin unit tests ────────────────────────────────────────────────────
+# ── SolveMixin unit tests ────────────────────────────────────────────────────
 
 
 def test_row_early_check_empty_mask_returns_degenerate():
     """_row_early_check with an all-False mask must return a DEGENERATE early yield."""
     mask = np.array([False, False, False])
     mu_row = np.array([0.1, 0.2, 0.3])
-    expected_mu, early = _SolveMixin._row_early_check(0, date(2020, 1, 1), mask, mu_row)
+    expected_mu, early = SolveMixin._row_early_check(0, date(2020, 1, 1), mask, mu_row)
     assert early is not None
     assert early[4] == SolveStatus.DEGENERATE
     assert len(expected_mu) == 0
@@ -3004,12 +3004,12 @@ def test_apply_turnover_constraint_scales_when_delta_exceeds_max():
     prev = np.array([0.0, 0.0])
     new = np.array([3.0, 4.0])  # L1 = 7.0
     max_turnover = 3.5
-    result = _SolveMixin._apply_turnover_constraint(new, prev, max_turnover)
+    result = SolveMixin._apply_turnover_constraint(new, prev, max_turnover)
     total_delta = float(np.sum(np.abs(result - prev)))
     assert total_delta == pytest.approx(max_turnover, rel=1e-9)
 
 
 def test_validate_null_fraction_empty_prices_is_noop() -> None:
-    """_validate_null_fraction must return early without error when prices has no rows."""
+    """validate_null_fraction must return early without error when prices has no rows."""
     empty = pl.DataFrame({"date": pl.Series([], dtype=pl.Int64), "A": pl.Series([], dtype=pl.Float64)})
-    _validate_null_fraction(empty, ["A"], max_nan_fraction=0.9)
+    validate_null_fraction(empty, ["A"], max_nan_fraction=0.9)

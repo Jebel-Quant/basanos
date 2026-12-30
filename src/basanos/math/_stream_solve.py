@@ -1,7 +1,7 @@
 """Per-step position solvers for the incremental (streaming) optimiser.
 
 Two entry points — `solve_sliding_window_position` and `solve_ewma_position` —
-each take the resolved step inputs plus the current `_StreamState` and return a
+each take the resolved step inputs plus the current `StreamState` and return a
 ``(cash_position, status)`` pair.  They hold no reference to the
 `BasanosStream` façade, so the two covariance modes can be read and tested
 independently of the streaming loop that drives them.
@@ -18,17 +18,17 @@ from cvx.linalg import SingularMatrixError, cov_to_corr
 from cvx.linalg.covariance.ewm_cov import ewm_covariance
 
 from ._config import BasanosConfig, SlidingWindowConfig
-from ._engine_solve import MatrixBundle, SolveStatus, _SolveMixin
+from ._engine_solve import MatrixBundle, SolveMixin, SolveStatus
 from ._factor_model import FactorModel
 from ._signal import shrink2id
-from ._stream_state import _StreamState
+from ._stream_state import StreamState
 
 _logger = logging.getLogger(__name__)
 
 
 def _fit_sliding_factor_model(
     cfg: BasanosConfig,
-    state: _StreamState,
+    state: StreamState,
     mask: np.ndarray,
     date: Any,
 ) -> FactorModel | None:
@@ -81,7 +81,7 @@ def _woodbury_normalised(
 def solve_sliding_window_position(
     *,
     cfg: BasanosConfig,
-    state: _StreamState,
+    state: StreamState,
     mask: np.ndarray,
     new_m: np.ndarray,
     vola_vec: np.ndarray,
@@ -117,7 +117,7 @@ def solve_sliding_window_position(
 def solve_ewma_position(
     *,
     cfg: BasanosConfig,
-    state: _StreamState,
+    state: StreamState,
     corr_ret_buf: np.ndarray,
     mask: np.ndarray,
     new_m: np.ndarray,
@@ -141,18 +141,18 @@ def solve_ewma_position(
         latest = max(cov_dict, key=lambda k: cast("int", k))
         corr = cov_to_corr(cov_dict[latest], cfg.min_corr_denom)
     matrix = shrink2id(corr, lamb=cfg.shrink)
-    expected_mu, early = _SolveMixin._row_early_check(state.step_count, date, mask, new_m)
+    expected_mu, early = SolveMixin._row_early_check(state.step_count, date, mask, new_m)
     if early is not None:
         _, _, _, pos, status = early
         new_cash_pos[mask] = pos
         return new_cash_pos, status
 
     corr_sub = matrix[np.ix_(mask, mask)]
-    _, _, _, pos, status = _SolveMixin._compute_position(
+    _, _, _, pos, status = SolveMixin._compute_position(
         state.step_count, date, mask, expected_mu, MatrixBundle(matrix=corr_sub), cfg.denom_tol
     )
     if status == SolveStatus.VALID:
-        new_cash_pos[mask] = _SolveMixin._scale_to_cash(cast(np.ndarray, pos), vola_vec[mask])
+        new_cash_pos[mask] = SolveMixin._scale_to_cash(cast(np.ndarray, pos), vola_vec[mask])
     else:
         new_cash_pos[mask] = pos
     return new_cash_pos, status

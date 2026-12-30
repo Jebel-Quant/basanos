@@ -13,7 +13,7 @@ pattern `_config_report` uses. That keeps the dependency edge one-way
 function-local imports.
 
 Classes in this module are **private implementation details**.  The public API
-is `BasanosEngine`, which inherits from `_PerformanceMixin`.
+is `BasanosEngine`, which inherits from `PerformanceMixin`.
 """
 
 from __future__ import annotations
@@ -26,12 +26,12 @@ from ._config import SlidingWindowConfig
 
 if TYPE_CHECKING:
     from ._config import BasanosConfig
-    from ._engine_protocol import _EngineProtocol
+    from ._engine_protocol import EngineProtocol
     from .optimizer import BasanosEngine
 
 
 def _rebuilt_sharpe(
-    source: _EngineProtocol,
+    source: EngineProtocol,
     *,
     prices: pl.DataFrame,
     mu: pl.DataFrame,
@@ -62,14 +62,14 @@ def _rebuilt_sharpe(
     return float(engine.portfolio.stats.sharpe().get("returns") or float("nan"))
 
 
-class _PerformanceMixin:
+class PerformanceMixin:
     """Mixin providing portfolio-Sharpe sweep helpers for `BasanosEngine`.
 
-    The consuming class must satisfy `_EngineProtocol` (it uses ``assets``,
+    The consuming class must satisfy `EngineProtocol` (it uses ``assets``,
     ``prices``, ``mu``, and ``cfg``).
     """
 
-    def sharpe_at_shrink(self: _EngineProtocol, shrink: float) -> float:
+    def sharpe_at_shrink(self: EngineProtocol, shrink: float) -> float:
         r"""Return the annualised portfolio Sharpe ratio for the given shrinkage weight.
 
         Constructs a new `BasanosEngine` with all parameters identical to
@@ -118,7 +118,7 @@ class _PerformanceMixin:
         new_cfg = self.cfg.replace(shrink=shrink)
         return _rebuilt_sharpe(self, prices=self.prices, mu=self.mu, cfg=new_cfg)
 
-    def sharpe_at_window_factors(self: _EngineProtocol, window: int, n_factors: int) -> float:
+    def sharpe_at_window_factors(self: EngineProtocol, window: int, n_factors: int) -> float:
         r"""Return the annualised portfolio Sharpe ratio for the given sliding-window parameters.
 
         Constructs a new `BasanosEngine` with ``covariance_mode`` set to
@@ -162,7 +162,7 @@ class _PerformanceMixin:
         return _rebuilt_sharpe(self, prices=self.prices, mu=self.mu, cfg=new_cfg)
 
     @property
-    def naive_sharpe(self: _EngineProtocol) -> float:
+    def naive_sharpe(self: EngineProtocol) -> float:
         r"""Sharpe ratio of the naïve equal-weight signal (μ = 1 for every asset/timestamp).
 
         Replaces the expected-return signal ``mu`` with a constant matrix of

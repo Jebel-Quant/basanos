@@ -470,7 +470,7 @@ def test_batched_solve_matches_sequential_to_float64_epsilon() -> None:
     multiplied by a generous factor to absorb differences in floating-point
     evaluation order.
     """
-    from basanos.math._engine_solve import SolveStatus, _SolveMixin
+    from basanos.math._engine_solve import SolveMixin, SolveStatus
 
     rng = np.random.default_rng(99)
     n_rows, n_assets = 120, 5
@@ -499,13 +499,13 @@ def test_batched_solve_matches_sequential_to_float64_epsilon() -> None:
                 yield (i, t, mask, np.zeros(int(mask.sum())), SolveStatus.DEGENERATE)
                 continue
             expected_mu = np.nan_to_num(mu_local[i][mask])
-            sig = _SolveMixin._check_signal(mu_local[i], mask)
+            sig = SolveMixin._check_signal(mu_local[i], mask)
             if sig is not None:
                 yield (i, t, mask, np.zeros_like(expected_mu), sig)
                 continue
-            yield _SolveMixin._compute_position(i, t, mask, expected_mu, bundle, denom_tol)
+            yield SolveMixin._compute_position(i, t, mask, expected_mu, bundle, denom_tol)
 
-    with patch.object(_SolveMixin, "_iter_solve_ewma_batched", staticmethod(_sequential_fallback)):
+    with patch.object(SolveMixin, "_iter_solve_ewma_batched", staticmethod(_sequential_fallback)):
         cp_sequential = engine.cash_position.select(assets).to_numpy()
 
     finite_mask = np.isfinite(cp_batched) & np.isfinite(cp_sequential)

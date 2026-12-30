@@ -1,7 +1,7 @@
-"""Foundational types and stateless solve primitives for `_SolveMixin`.
+"""Foundational types and stateless solve primitives for `SolveMixin`.
 
 Holds the `SolveStatus` enum, the `MatrixBundle` / `WarmupState` carriers, the
-`MatrixYield` / `SolveYield` aliases, and `_SolvePrimitivesMixin` — the pure
+`MatrixYield` / `SolveYield` aliases, and `SolvePrimitivesMixin` — the pure
 (``@staticmethod``) helpers that carry no dependency on the linear-algebra
 backend.  Splitting them out of ``_engine_solve`` keeps the solve-orchestration
 module focused on the generators that drive `BasanosEngine`.
@@ -94,8 +94,8 @@ class WarmupState:
     prev_cash_pos: np.ndarray
 
 
-class _SolvePrimitivesMixin:
-    """Stateless solve helpers shared by `_SolveMixin`.
+class SolvePrimitivesMixin:
+    """Stateless solve helpers shared by `SolveMixin`.
 
     Every method here is a ``@staticmethod`` that carries no dependency on the
     linear-algebra backend, so it can be reasoned about (and reused) in
@@ -160,7 +160,7 @@ class _SolvePrimitivesMixin:
         if not mask.any():
             return np.zeros(0), (i, t, mask, np.zeros(0), SolveStatus.DEGENERATE)
         expected_mu = np.nan_to_num(mu_row[mask])
-        sig_status = _SolvePrimitivesMixin._check_signal(mu_row, mask)
+        sig_status = SolvePrimitivesMixin._check_signal(mu_row, mask)
         if sig_status is not None:
             return expected_mu, (i, t, mask, np.zeros_like(expected_mu), sig_status)
         return expected_mu, None

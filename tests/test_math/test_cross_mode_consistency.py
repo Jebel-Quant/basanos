@@ -7,8 +7,8 @@ conditions where they should produce the same output.
 Test categories
 ---------------
 1. **Solver-path consistency** — given the *same* MatrixBundle, the batched
-   EWMA solver (:meth:`_SolveMixin._iter_solve_ewma_batched`) and the
-   sequential per-row solver (:meth:`_SolveMixin._compute_position`) produce
+   EWMA solver (:meth:`SolveMixin._iter_solve_ewma_batched`) and the
+   sequential per-row solver (:meth:`SolveMixin._compute_position`) produce
    bit-for-bit identical positions.  This test uses *sliding-window* derived
    matrices (not EWMA matrices) to prove path equivalence is independent of
    the covariance estimator.
@@ -44,7 +44,7 @@ from basanos.math import (
     BasanosStream,
     SlidingWindowConfig,
 )
-from basanos.math._engine_solve import SolveStatus, _SolveMixin
+from basanos.math._engine_solve import SolveMixin, SolveStatus
 
 # ─── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -115,9 +115,9 @@ def _sw_cfg(vola: int = 5, corr: int = 10, window: int = 20, n_factors: int = 2)
 def test_sw_matrices_give_identical_results_via_batched_and_sequential_solvers() -> None:
     r"""Batched EWMA solver and sequential solver agree for sliding-window matrices.
 
-    :meth:`_SolveMixin._iter_solve_ewma_batched` is a vectorised batch
+    :meth:`SolveMixin._iter_solve_ewma_batched` is a vectorised batch
     ``numpy.linalg.solve`` that is the hot-path for the EWMA covariance mode.
-    The SW mode uses a sequential :meth:`_SolveMixin._compute_position` loop.
+    The SW mode uses a sequential :meth:`SolveMixin._compute_position` loop.
 
     Both code paths call into the same linear-algebra primitives and must
     agree to float64 precision when fed **identical** :class:`MatrixBundle`
@@ -142,7 +142,7 @@ def test_sw_matrices_give_identical_results_via_batched_and_sequential_solvers()
     # ── Batched path (EWMA hot-path) ─────────────────────────────────────────
     batched: dict[int, tuple[np.ndarray | None, SolveStatus]] = {
         i: (pos, status)
-        for i, _t, _mask, pos, status in _SolveMixin._iter_solve_ewma_batched(mu_np, matrix_yields, denom_tol)
+        for i, _t, _mask, pos, status in SolveMixin._iter_solve_ewma_batched(mu_np, matrix_yields, denom_tol)
     }
 
     # ── Sequential path (SW hot-path) ────────────────────────────────────────
@@ -151,12 +151,12 @@ def test_sw_matrices_give_identical_results_via_batched_and_sequential_solvers()
         if bundle is None:
             sequential[i] = (np.zeros(int(mask.sum())), SolveStatus.DEGENERATE)
             continue
-        expected_mu, early = _SolveMixin._row_early_check(i, t, mask, mu_np[i])
+        expected_mu, early = SolveMixin._row_early_check(i, t, mask, mu_np[i])
         if early is not None:
             _i, _t, _mask, pos, status = early
             sequential[i] = (pos, status)
             continue
-        _i, _t, _mask, pos, status = _SolveMixin._compute_position(i, t, mask, expected_mu, bundle, denom_tol)
+        _i, _t, _mask, pos, status = SolveMixin._compute_position(i, t, mask, expected_mu, bundle, denom_tol)
         sequential[i] = (pos, status)
 
     # ── Both paths must cover the same rows ──────────────────────────────────

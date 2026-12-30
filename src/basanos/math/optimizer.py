@@ -65,13 +65,13 @@ readable and independently testable:
 
 * `_config` — `BasanosConfig` and all
   covariance-mode configuration classes.
-* `_engine_base` — `_BatchCore`, the validated ``prices`` / ``mu`` /
-  ``cfg`` dataclass composing `_CoreDataMixin`, `_SolveMixin` and
-  `_SignalEvaluatorMixin`.
+* `_engine_base` — `BatchCore`, the validated ``prices`` / ``mu`` /
+  ``cfg`` dataclass composing `CoreDataMixin`, `SolveMixin` and
+  `SignalEvaluatorMixin`.
   `BasanosEngine` subclasses it; the streaming warmup builds it directly.
 * `_engine_validation` — free functions that validate the
   ``prices`` / ``mu`` / ``cfg`` inputs.
-* `_engine_core` — the `_CoreDataMixin` providing the
+* `_engine_core` — the `CoreDataMixin` providing the
   core data-access properties (``assets``, ``ret_adj``, ``vola``, ``cor``,
   ``cor_tensor``).
 * `_engine_solve` — private helpers providing the
@@ -80,7 +80,7 @@ readable and independently testable:
 * `_engine_diagnostics` — private helpers providing
   matrix-quality diagnostics (condition number, effective rank, solver
   residual, signal utilisation).
-* `_engine_performance` — the `_PerformanceMixin` providing the
+* `_engine_performance` — the `PerformanceMixin` providing the
   portfolio-Sharpe sweep helpers (``sharpe_at_shrink``,
   ``sharpe_at_window_factors``, ``naive_sharpe``).
 * `_engine_ic` — private helpers providing signal
@@ -103,9 +103,9 @@ from ._config import (
     SlidingWindowConfig,
 )
 from ._config_report import ConfigReport
-from ._engine_base import _BatchCore
-from ._engine_diagnostics import _DiagnosticsMixin
-from ._engine_performance import _PerformanceMixin
+from ._engine_base import BatchCore
+from ._engine_diagnostics import DiagnosticsMixin
+from ._engine_performance import PerformanceMixin
 
 # ---------------------------------------------------------------------------
 # Re-export config symbols so ``from basanos.math.optimizer import …`` keeps
@@ -122,7 +122,7 @@ __all__ = [
 
 
 @dataclasses.dataclass(frozen=True)
-class BasanosEngine(_BatchCore, _DiagnosticsMixin, _PerformanceMixin):
+class BasanosEngine(BatchCore, DiagnosticsMixin, PerformanceMixin):
     """Engine to compute correlation matrices and optimize risk positions.
 
     Encapsulates price data and configuration to build EWM-based
@@ -209,19 +209,19 @@ class BasanosEngine(_BatchCore, _DiagnosticsMixin, _PerformanceMixin):
     """
 
     # ------------------------------------------------------------------
-    # Fields and validation — inherited from _BatchCore
+    # Fields and validation — inherited from BatchCore
     # ------------------------------------------------------------------
-    # (prices, mu, cfg, __post_init__ -> _validate_inputs)
+    # (prices, mu, cfg, __post_init__ -> validate_inputs)
     # Defined in _engine_base.py, which BasanosStream also builds on.
 
     # ------------------------------------------------------------------
-    # Core data-access properties — inherited from _CoreDataMixin
+    # Core data-access properties — inherited from CoreDataMixin
     # ------------------------------------------------------------------
     # (assets, ret_adj, vola, cor, cor_tensor)
     # Implementations live in _engine_core.py.
 
     # ------------------------------------------------------------------
-    # Internal solve helpers — inherited from _SolveMixin
+    # Internal solve helpers — inherited from SolveMixin
     # ------------------------------------------------------------------
     # (_compute_mask, _check_signal, _scale_to_cash, _row_early_check,
     #  _denom_guard_yield, _compute_position, _replay_positions,
@@ -381,7 +381,7 @@ class BasanosEngine(_BatchCore, _DiagnosticsMixin, _PerformanceMixin):
         return Portfolio.from_cash_position(self.prices, scaled, aum=self.cfg.aum, cost_per_unit=self.cfg.cost_per_unit)
 
     # ------------------------------------------------------------------
-    # Performance sweeps — inherited from _PerformanceMixin
+    # Performance sweeps — inherited from PerformanceMixin
     # ------------------------------------------------------------------
     # (sharpe_at_shrink, sharpe_at_window_factors, naive_sharpe)
     # Implementations live in _engine_performance.py.
@@ -423,7 +423,7 @@ class BasanosEngine(_BatchCore, _DiagnosticsMixin, _PerformanceMixin):
         return ConfigReport(config=self.cfg, engine=self)
 
     # ------------------------------------------------------------------
-    # Matrix diagnostics — inherited from _DiagnosticsMixin
+    # Matrix diagnostics — inherited from DiagnosticsMixin
     # ------------------------------------------------------------------
     # (condition_number, effective_rank, solver_residual, signal_utilisation)
     # Implementations live in _engine_diagnostics.py; patch targets remain in
@@ -431,7 +431,7 @@ class BasanosEngine(_BatchCore, _DiagnosticsMixin, _PerformanceMixin):
     # ``patch("basanos.math._engine_diagnostics.solve")``.
 
     # ------------------------------------------------------------------
-    # Signal evaluation — inherited from _SignalEvaluatorMixin
+    # Signal evaluation — inherited from SignalEvaluatorMixin
     # ------------------------------------------------------------------
     # (_ic_series, ic, rank_ic, ic_mean, ic_std, icir,
     #  rank_ic_mean, rank_ic_std)

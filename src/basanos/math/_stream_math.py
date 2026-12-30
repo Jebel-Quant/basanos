@@ -11,7 +11,7 @@ import numpy as np
 from scipy.signal import lfilter
 
 
-def _ewm_std_from_state(
+def ewm_std_from_state(
     s_x: np.ndarray,
     s_x2: np.ndarray,
     s_w: np.ndarray,
@@ -64,7 +64,7 @@ def _ewm_std_from_state(
     return np.where(ok, std, np.nan)
 
 
-def _ewm_vol_accumulators_from_batch(
+def ewm_vol_accumulators_from_batch(
     returns: np.ndarray,
     beta: float,
     beta_sq: float,
@@ -123,7 +123,7 @@ def _ewm_vol_accumulators_from_batch(
     return s_x, s_x2, s_w, s_w2, count
 
 
-def _resolve_step_vector(
+def resolve_step_vector(
     values: np.ndarray | dict[str, float],
     assets: list[str],
     n_assets: int,
