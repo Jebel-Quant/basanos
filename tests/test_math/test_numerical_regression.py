@@ -5,7 +5,7 @@ outputs — not just structural properties — for well-understood cases:
 
 1. **Closed-form 2-asset test** (:func:`test_solver_identity_correlation_produces_unit_direction`):
    For a 2×2 identity correlation matrix, the solver output from
-   :meth:`~basanos.math._engine_solve._SolveMixin._compute_position` is
+   :meth:`~basanos.math._engine_solve.SolveMixin._compute_position` is
    analytically known as ``mu / ‖mu‖₂``.  This is verified to float64 epsilon
    using a known Pythagorean triple (``mu = [3, 4]``).
 
@@ -37,7 +37,7 @@ import pytest
 from conftest import first_valid_row
 
 from basanos.math import BasanosConfig, BasanosEngine
-from basanos.math._engine_solve import MatrixBundle, SolveStatus, _SolveMixin
+from basanos.math._engine_solve import MatrixBundle, SolveMixin, SolveStatus
 
 # ─── Paths ────────────────────────────────────────────────────────────────────
 
@@ -104,7 +104,7 @@ def test_solver_identity_correlation_produces_unit_direction() -> None:
     bundle = MatrixBundle(matrix=identity)
     t = date(2020, 1, 1)
 
-    _i, _t, _mask, pos, status = _SolveMixin._compute_position(
+    _i, _t, _mask, pos, status = SolveMixin._compute_position(
         i=0, t=t, mask=mask, expected_mu=mu_vec, bundle=bundle, denom_tol=1e-12
     )
 
@@ -130,7 +130,7 @@ def test_solver_identity_correlation_unit_direction_parametrised(mu_vec: np.ndar
     bundle = MatrixBundle(matrix=identity)
     t = date(2020, 6, 1)
 
-    _i, _t, _mask, pos, status = _SolveMixin._compute_position(
+    _i, _t, _mask, pos, status = SolveMixin._compute_position(
         i=0, t=t, mask=mask, expected_mu=mu_vec, bundle=bundle, denom_tol=1e-12
     )
 
@@ -308,10 +308,10 @@ def test_ewma_batch_and_sequential_paths_agree() -> None:
     ``_iter_solve`` dispatches to two different implementations depending on the
     covariance mode:
 
-    * :meth:`~basanos.math._engine_solve._SolveMixin._iter_solve_ewma_batched`
+    * :meth:`~basanos.math._engine_solve.SolveMixin._iter_solve_ewma_batched`
       — vectorised batch ``numpy.linalg.solve`` grouped by mask pattern
       (:class:`~basanos.math.EwmaShrinkConfig`).
-    * A sequential :meth:`~basanos.math._engine_solve._SolveMixin._compute_position`
+    * A sequential :meth:`~basanos.math._engine_solve.SolveMixin._compute_position`
       loop (:class:`~basanos.math.SlidingWindowConfig`).
 
     This test asserts that both paths produce numerically identical
@@ -329,7 +329,7 @@ def test_ewma_batch_and_sequential_paths_agree() -> None:
     # ── Batched path (the actual EwmaShrink implementation) ───────────────
     batched: dict[int, tuple[np.ndarray | None, SolveStatus]] = {
         i: (pos, status)
-        for i, _t, _mask, pos, status in _SolveMixin._iter_solve_ewma_batched(mu_np, matrix_yields, denom_tol)
+        for i, _t, _mask, pos, status in SolveMixin._iter_solve_ewma_batched(mu_np, matrix_yields, denom_tol)
     }
 
     # ── Sequential path: replicate the SlidingWindow loop using EwmaShrink
@@ -340,12 +340,12 @@ def test_ewma_batch_and_sequential_paths_agree() -> None:
         if bundle is None:
             sequential[i] = (np.zeros(int(mask.sum())), SolveStatus.DEGENERATE)
             continue
-        expected_mu, early = _SolveMixin._row_early_check(i, t, mask, mu_np[i])
+        expected_mu, early = SolveMixin._row_early_check(i, t, mask, mu_np[i])
         if early is not None:
             _i, _t, _mask, pos, status = early
             sequential[i] = (pos, status)
             continue
-        _i, _t, _mask, pos, status = _SolveMixin._compute_position(i, t, mask, expected_mu, bundle, denom_tol)
+        _i, _t, _mask, pos, status = SolveMixin._compute_position(i, t, mask, expected_mu, bundle, denom_tol)
         sequential[i] = (pos, status)
 
     # ── Both paths must cover the same row indices ────────────────────────

@@ -5,7 +5,7 @@ correlation properties as a reusable mixin so that ``optimizer.py`` stays
 focused on the position-solving facade.
 
 Classes in this module are **private implementation details**.  The public API
-is `BasanosEngine`, which inherits from `_CoreDataMixin`.
+is `BasanosEngine`, which inherits from `CoreDataMixin`.
 """
 
 from __future__ import annotations
@@ -21,24 +21,24 @@ from cvx.linalg.covariance.ewm_cov import ewm_covariance
 from ._signal import vol_adj
 
 if TYPE_CHECKING:
-    from ._engine_protocol import _EngineProtocol
+    from ._engine_protocol import EngineProtocol
 
 
-class _CoreDataMixin:
+class CoreDataMixin:
     """Mixin providing the core data-access properties of `BasanosEngine`.
 
-    The consuming class must satisfy `_EngineProtocol`, i.e. it must expose
+    The consuming class must satisfy `EngineProtocol`, i.e. it must expose
     ``prices`` (Polars DataFrame with a ``'date'`` column) and ``cfg``
     (a `BasanosConfig`).
     """
 
     @property
-    def assets(self: _EngineProtocol) -> list[str]:
+    def assets(self: EngineProtocol) -> list[str]:
         """List asset column names (numeric columns excluding 'date')."""
         return [c for c in self.prices.columns if c != "date" and self.prices[c].dtype.is_numeric()]
 
     @property
-    def ret_adj(self: _EngineProtocol) -> pl.DataFrame:
+    def ret_adj(self: EngineProtocol) -> pl.DataFrame:
         """Return per-asset volatility-adjusted log returns clipped by cfg.clip.
 
         Uses an EWMA volatility estimate with lookback ``cfg.vola`` to
@@ -49,7 +49,7 @@ class _CoreDataMixin:
         )
 
     @property
-    def vola(self: _EngineProtocol) -> pl.DataFrame:
+    def vola(self: EngineProtocol) -> pl.DataFrame:
         """Per-asset EWMA volatility of percentage returns.
 
         Computes percent changes for each numeric asset column and applies an
@@ -66,7 +66,7 @@ class _CoreDataMixin:
         )
 
     @property
-    def cor(self: _EngineProtocol) -> dict[dt.date, np.ndarray]:
+    def cor(self: EngineProtocol) -> dict[dt.date, np.ndarray]:
         """Compute per-timestamp EWM correlation matrices.
 
         Builds volatility-adjusted returns for all assets, computes an
@@ -99,7 +99,7 @@ class _CoreDataMixin:
         }
 
     @property
-    def cor_tensor(self: _EngineProtocol) -> np.ndarray:
+    def cor_tensor(self: EngineProtocol) -> np.ndarray:
         """Return all correlation matrices stacked as a 3-D tensor.
 
         Converts the per-timestamp correlation dict (see `cor`) into a

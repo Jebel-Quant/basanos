@@ -1,6 +1,6 @@
 """Structural protocol defining the attribute contract for BasanosEngine helpers.
 
-`_EngineProtocol` is the single source of truth for the attributes and
+`EngineProtocol` is the single source of truth for the attributes and
 methods that the private helper modules (`_engine_diagnostics`,
 `_engine_ic`, and `_engine_solve`) expect to
 be provided by the concrete consuming class
@@ -16,7 +16,7 @@ is `BasanosEngine`.
 
 ----
 
-**Contributor guide: the ``self: _EngineProtocol`` helper pattern**
+**Contributor guide: the ``self: EngineProtocol`` helper pattern**
 
 Methods in the private helper modules use an explicit ``self`` type annotation
 instead of the plain ``self`` convention:
@@ -24,14 +24,14 @@ instead of the plain ``self`` convention:
 .. code-block:: python
 
     class _MyHelpers:
-        def my_method(self: _EngineProtocol) -> ...:
+        def my_method(self: EngineProtocol) -> ...:
             # self.assets, self.cfg, etc. are now fully typed
             ...
 
 Why this pattern?
 
 1. **Type-checker verification.**  Annotating ``self`` with
-   `_EngineProtocol` tells ``ty``/``mypy``/``pyright`` that the
+   `EngineProtocol` tells ``ty``/``mypy``/``pyright`` that the
    method may only be called on objects that satisfy the protocol.  Any
    attribute access on ``self`` inside the method is validated against the
    protocol definition — missing attributes become type errors rather than
@@ -42,15 +42,15 @@ Why this pattern?
    annotation* but no actual attribute.  The annotation is invisible to the
    type checker on ``self`` inside methods, and the attribute does not exist
    at runtime unless the concrete subclass initialises it.  Using
-   `_EngineProtocol` as the ``self`` type avoids both problems:
+   `EngineProtocol` as the ``self`` type avoids both problems:
    the protocol is the single, authoritative declaration of what the host
    class must provide.
 
 3. **How to add new engine methods.**
    a. Check whether all attributes your method needs are already declared on
-      `_EngineProtocol`.  If not, add them there.
+      `EngineProtocol`.  If not, add them there.
    b. Write the method in the appropriate helper module with
-      ``self: _EngineProtocol`` (imported under ``TYPE_CHECKING`` to avoid a
+      ``self: EngineProtocol`` (imported under ``TYPE_CHECKING`` to avoid a
       circular import at runtime).
    c. The method is automatically available on
       `BasanosEngine` via inheritance —
@@ -64,11 +64,11 @@ Why this pattern?
        from typing import TYPE_CHECKING
 
        if TYPE_CHECKING:
-           from ._engine_protocol import _EngineProtocol
+           from ._engine_protocol import EngineProtocol
 
 
        class _MyHelpers:
-           def compute_something(self: _EngineProtocol) -> float:
+           def compute_something(self: EngineProtocol) -> float:
                return float(self.cfg.shrink) * len(self.assets)
 
    The ``TYPE_CHECKING`` guard keeps the import free of circular-import issues
@@ -90,12 +90,12 @@ if TYPE_CHECKING:
     from ._engine_solve import MatrixYield, SolveYield
 
 
-class _EngineProtocol(Protocol):
+class EngineProtocol(Protocol):
     """Structural contract for classes that consume the engine helper modules.
 
     Any class that satisfies this protocol by providing the listed attributes
-    and methods can safely use methods from `_DiagnosticsMixin`,
-    `_SignalEvaluatorMixin`, and `_SolveMixin`.
+    and methods can safely use methods from `DiagnosticsMixin`,
+    `SignalEvaluatorMixin`, and `SolveMixin`.
     """
 
     # Declared as read-only properties because the concrete consumer

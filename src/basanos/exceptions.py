@@ -206,7 +206,7 @@ class StreamStateCorruptError(BasanosError, ValueError):
     """Raised when a saved stream archive is missing required state keys.
 
     This is raised by `load` when the ``.npz`` archive
-    does not contain one or more keys that the current `_StreamState`
+    does not contain one or more keys that the current `StreamState`
     schema requires.  The error message lists the missing keys so callers
     can diagnose schema mismatches immediately rather than seeing a bare
     ``KeyError`` with no context.

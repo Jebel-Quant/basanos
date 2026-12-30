@@ -1,11 +1,11 @@
-"""Tests for basanos.math._stream._StreamState.
+"""Tests for basanos.math._stream.StreamState.
 
 Covers:
 - Instantiation with correct array shapes.
 - Mutability: fields can be reassigned after construction.
 - Not frozen: dataclasses.replace is not required; direct attribute mutation works.
 - Field shapes and dtypes match the documented contract.
-- Private: _StreamState is not exported from basanos.math.
+- Private: StreamState is not exported from basanos.math.
 
 Tests for basanos.math._stream.StepResult.
 
@@ -41,20 +41,20 @@ from basanos.math import (
     WarmupState,
 )
 
-# _StreamState, _ewm_std_from_state, and _ewm_vol_accumulators_from_batch are
+# StreamState, ewm_std_from_state, and ewm_vol_accumulators_from_batch are
 # imported from the private modules to enable isolation testing of the state
 # extraction logic independently of the public API.
-from basanos.math._stream import _RET_ADJ_LEAD_IN
-from basanos.math._stream_math import _ewm_std_from_state, _ewm_vol_accumulators_from_batch
-from basanos.math._stream_state import _REQUIRED_KEYS, _StreamState
+from basanos.math._stream import RET_ADJ_LEAD_IN
+from basanos.math._stream_math import ewm_std_from_state, ewm_vol_accumulators_from_batch
+from basanos.math._stream_state import REQUIRED_KEYS, StreamState
 from basanos.math._stream_state import StepResult as StepResultDirect
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
 
-def _make_state(n: int = 3) -> _StreamState:
-    """Return a zero-initialised _StreamState for *n* assets."""
-    return _StreamState(
+def _make_state(n: int = 3) -> StreamState:
+    """Return a zero-initialised StreamState for *n* assets."""
+    return StreamState(
         corr_ret_buf=None,
         vola_s_x=np.zeros(n),
         vola_s_x2=np.zeros(n),
@@ -118,7 +118,7 @@ def test_scalar_and_vector_fields(n: int) -> None:
 
 
 def test_step_count_is_mutable() -> None:
-    """_StreamState is a plain (non-frozen) dataclass; fields must be mutable."""
+    """StreamState is a plain (non-frozen) dataclass; fields must be mutable."""
     s = _make_state(2)
     s.step_count = 42
     assert s.step_count == 42
@@ -134,36 +134,36 @@ def test_array_field_replacement() -> None:
 
 
 def test_not_frozen() -> None:
-    """_StreamState must NOT be frozen — FrozenInstanceError must not be raised."""
+    """StreamState must NOT be frozen — FrozenInstanceError must not be raised."""
     s = _make_state(2)
     # If the dataclass were frozen this would raise dataclasses.FrozenInstanceError.
     try:
         s.step_count = 99
     except dataclasses.FrozenInstanceError:
-        pytest.fail("_StreamState must be a mutable (non-frozen) dataclass")
+        pytest.fail("StreamState must be a mutable (non-frozen) dataclass")
 
 
 # ─── Privacy ─────────────────────────────────────────────────────────────────
 
 
 def test_not_exported_from_basanos_math() -> None:
-    """_StreamState must NOT appear in the basanos.math public namespace."""
+    """StreamState must NOT appear in the basanos.math public namespace."""
     import basanos.math as bm
 
-    assert not hasattr(bm, "_StreamState"), "_StreamState should be private and not exported from basanos.math"
+    assert not hasattr(bm, "StreamState"), "StreamState should be private and not exported from basanos.math"
 
 
 # ─── dataclass introspection ─────────────────────────────────────────────────
 
 
 def test_is_dataclass() -> None:
-    """_StreamState must be a proper dataclass."""
-    assert dataclasses.is_dataclass(_StreamState)
+    """StreamState must be a proper dataclass."""
+    assert dataclasses.is_dataclass(StreamState)
 
 
 def test_field_count() -> None:
-    """_StreamState must expose exactly the documented fields."""
-    fields = {f.name for f in dataclasses.fields(_StreamState)}
+    """StreamState must expose exactly the documented fields."""
+    fields = {f.name for f in dataclasses.fields(StreamState)}
     expected = {
         "corr_ret_buf",
         "vola_s_x",
@@ -283,13 +283,13 @@ def test_basanos_stream_exported():
 
 
 def test_stream_state_importable_from_private_module():
-    """_StreamState must be importable from the private basanos.math._stream module."""
-    assert _StreamState is not None
+    """StreamState must be importable from the private basanos.math._stream module."""
+    assert StreamState is not None
 
 
 def test_stream_state_is_dataclass():
-    """_StreamState must be a dataclass."""
-    assert dataclasses.is_dataclass(_StreamState)
+    """StreamState must be a dataclass."""
+    assert dataclasses.is_dataclass(StreamState)
 
 
 # ─── from_warmup validation ───────────────────────────────────────────────────
@@ -890,7 +890,7 @@ def test_corr_ret_buf_grows_after_step():
 
 
 def test_pct_accumulators_match_polars_ewm_std():
-    """_ewm_std_from_state(pct_s_*) for the warmup last row must match engine.vola.
+    """ewm_std_from_state(pct_s_*) for the warmup last row must match engine.vola.
 
     engine.vola uses polars.Expr.ewm_std(com=cfg.vola-1, adjust=True).
     This test verifies that the pct_s_* accumulators extracted by from_warmup
@@ -906,7 +906,7 @@ def test_pct_accumulators_match_polars_ewm_std():
     state = stream._state
 
     # Compute volatility from the extracted accumulators
-    stream_vola = _ewm_std_from_state(
+    stream_vola = ewm_std_from_state(
         state.pct_s_x,
         state.pct_s_x2,
         state.pct_s_w,
@@ -923,7 +923,7 @@ def test_pct_accumulators_match_polars_ewm_std():
 
 
 def test_vola_log_accumulators_match_batch_ewm_std():
-    """_ewm_std_from_state(vola_s_*) must match an independent batch EWM std of log-returns.
+    """ewm_std_from_state(vola_s_*) must match an independent batch EWM std of log-returns.
 
     vola_s_* tracks the EWMA of log-returns for vol-adjustment (min_samples=1).
     This test verifies the accumulators agree with an independent lfilter
@@ -967,14 +967,14 @@ def test_vola_log_accumulators_match_batch_ewm_std():
     np.testing.assert_array_equal(state.vola_count, expected_count)
 
 
-# ─── Tests for the _ewm_vol_accumulators_from_batch helper ────────────────────
+# ─── Tests for the ewm_vol_accumulators_from_batch helper ────────────────────
 
 
 def test_ewm_vol_accumulators_scalar_recurrence_identity():
     """Batch helper must match the scalar step-by-step recurrence in step().
 
     BasanosStream.step() advances the accumulators one row at a time using the
-    scalar recurrence s_x[t] = beta*s_x[t-1] + x[t].  _ewm_vol_accumulators_from_batch
+    scalar recurrence s_x[t] = beta*s_x[t-1] + x[t].  ewm_vol_accumulators_from_batch
     achieves the same result in one vectorised lfilter call.  If these two paths
     diverge, from_warmup's initial state would be inconsistent with the incremental
     updates in step(), causing a discontinuity at the warmup boundary.
@@ -992,7 +992,7 @@ def test_ewm_vol_accumulators_scalar_recurrence_identity():
     returns[5, 1] = np.nan  # sporadic NaN
 
     # Batch helper (lfilter path)
-    s_x_b, s_x2_b, s_w_b, s_w2_b, count_b = _ewm_vol_accumulators_from_batch(returns, beta, beta_sq)
+    s_x_b, s_x2_b, s_w_b, s_w2_b, count_b = ewm_vol_accumulators_from_batch(returns, beta, beta_sq)
 
     # Scalar step-by-step recurrence (mirrors BasanosStream.step)
     s_x_s = np.zeros(n_assets)
@@ -1023,7 +1023,7 @@ def test_ewm_vol_accumulators_all_nan_returns_zero_accumulators():
     beta = 0.8
     beta_sq = beta**2
 
-    s_x, s_x2, s_w, s_w2, count = _ewm_vol_accumulators_from_batch(returns, beta, beta_sq)
+    s_x, s_x2, s_w, s_w2, count = ewm_vol_accumulators_from_batch(returns, beta, beta_sq)
 
     np.testing.assert_array_equal(s_x, np.zeros(n_assets))
     np.testing.assert_array_equal(s_x2, np.zeros(n_assets))
@@ -1040,7 +1040,7 @@ def test_ewm_vol_accumulators_output_shapes():
     beta = 0.75
     beta_sq = beta**2
 
-    s_x, s_x2, s_w, s_w2, count = _ewm_vol_accumulators_from_batch(returns, beta, beta_sq)
+    s_x, s_x2, s_w, s_w2, count = ewm_vol_accumulators_from_batch(returns, beta, beta_sq)
 
     for arr, name in [(s_x, "s_x"), (s_x2, "s_x2"), (s_w, "s_w"), (s_w2, "s_w2")]:
         assert arr.shape == (n_assets,), f"{name}.shape expected ({n_assets},), got {arr.shape}"
@@ -1172,11 +1172,11 @@ def test_warmup_state_ewma_singular_solve():
     assert np.all(ws.prev_cash_pos == 0.0)
 
 
-# ─── _ewm_std_from_state edge cases ──────────────────────────────────────────
+# ─── ewm_std_from_state edge cases ──────────────────────────────────────────
 
 
 def test_ewm_std_from_state_all_counts_below_min_samples_returns_all_nan():
-    """_ewm_std_from_state must return all-NaN immediately when no asset meets min_samples."""
+    """ewm_std_from_state must return all-NaN immediately when no asset meets min_samples."""
     n = 4
     s_x = np.ones(n)
     s_x2 = np.ones(n)
@@ -1184,7 +1184,7 @@ def test_ewm_std_from_state_all_counts_below_min_samples_returns_all_nan():
     s_w2 = np.ones(n)
     count = np.zeros(n, dtype=int)  # all below any min_samples >= 1
 
-    result = _ewm_std_from_state(s_x, s_x2, s_w, s_w2, count, min_samples=1)
+    result = ewm_std_from_state(s_x, s_x2, s_w, s_w2, count, min_samples=1)
 
     assert result.shape == (n,)
     assert np.all(np.isnan(result))
@@ -1204,7 +1204,7 @@ def test_step_singular_inv_a_norm_yields_degenerate():
 
     stream = BasanosStream.from_warmup(prices.head(warmup_len), mu.head(warmup_len), cfg)
 
-    # The EWM solve now delegates to _SolveMixin._compute_position in
+    # The EWM solve now delegates to SolveMixin._compute_position in
     # _engine_solve.py, so the patch target has moved to that module's namespace.
     with patch("basanos.math._engine_solve.inv_a_norm", side_effect=SingularMatrixError("singular")):
         result = stream.step(prices_np[warmup_len], mu_np[warmup_len], prices["date"][warmup_len])
@@ -1224,7 +1224,7 @@ def test_step_singular_solve_yields_degenerate():
 
     stream = BasanosStream.from_warmup(prices.head(warmup_len), mu.head(warmup_len), cfg)
 
-    # The EWM solve now delegates to _SolveMixin._compute_position in
+    # The EWM solve now delegates to SolveMixin._compute_position in
     # _engine_solve.py, so the patch target has moved to that module's namespace.
     with patch("basanos.math._engine_solve.solve", side_effect=SingularMatrixError("singular")):
         result = stream.step(prices_np[warmup_len], mu_np[warmup_len], prices["date"][warmup_len])
@@ -1458,7 +1458,7 @@ def test_sw_short_warmup_all_nan_steps_return_warmup_then_transition():
     mu_np = mu.select(assets).to_numpy()
 
     # NaN padding (window - n_rows) plus the two-row ret_adj lead-in.
-    nan_pad_steps = window + _RET_ADJ_LEAD_IN - n_rows  # 7 steps should all be "warmup"
+    nan_pad_steps = window + RET_ADJ_LEAD_IN - n_rows  # 7 steps should all be "warmup"
 
     for i in range(nan_pad_steps):
         result = stream.step(prices_np[n_rows + i], mu_np[n_rows + i], prices["date"][n_rows + i])
@@ -1767,21 +1767,21 @@ def test_step_tight_max_turnover_reduces_total_turnover():
     )
 
 
-# ─── schema validation (_REQUIRED_KEYS / StreamStateCorruptError) ─────────────
+# ─── schema validation (REQUIRED_KEYS / StreamStateCorruptError) ─────────────
 
 
 def test_required_keys_covers_all_stream_state_fields():
-    """_REQUIRED_KEYS must contain every _StreamState field name."""
-    state_field_names = {f.name for f in dataclasses.fields(_StreamState)}
-    assert state_field_names <= _REQUIRED_KEYS, (
-        f"_REQUIRED_KEYS is missing _StreamState fields: {state_field_names - _REQUIRED_KEYS}"
+    """REQUIRED_KEYS must contain every StreamState field name."""
+    state_field_names = {f.name for f in dataclasses.fields(StreamState)}
+    assert state_field_names <= REQUIRED_KEYS, (
+        f"REQUIRED_KEYS is missing StreamState fields: {state_field_names - REQUIRED_KEYS}"
     )
 
 
 def test_required_keys_includes_non_state_archive_keys():
-    """_REQUIRED_KEYS must also cover format_version, cfg_json, and assets."""
+    """REQUIRED_KEYS must also cover format_version, cfg_json, and assets."""
     for key in ("format_version", "cfg_json", "assets"):
-        assert key in _REQUIRED_KEYS, f"_REQUIRED_KEYS is missing non-state archive key '{key}'"
+        assert key in REQUIRED_KEYS, f"REQUIRED_KEYS is missing non-state archive key '{key}'"
 
 
 def test_load_raises_stream_state_corrupt_error_on_missing_state_key():
@@ -1836,7 +1836,7 @@ def test_stream_state_corrupt_error_lists_all_missing_keys():
 
 
 def test_load_tolerates_extra_keys_in_archive():
-    """Extra keys in the archive (beyond _REQUIRED_KEYS) must not cause an error."""
+    """Extra keys in the archive (beyond REQUIRED_KEYS) must not cause an error."""
     import pathlib
     import tempfile
 

@@ -104,10 +104,10 @@ typechecker = "both"
 #   ty 0.0.77  -> All checks passed!
 #   ty 0.0.78  -> Found 13 diagnostics   (0.0.79 likewise)
 #
-# All 13 reduce to one claim: `BasanosEngine` is not assignable to `_EngineProtocol`
+# All 13 reduce to one claim: `BasanosEngine` is not assignable to `EngineProtocol`
 # because "protocol member `_ic_series` is incompatible". It is assignable. The two
 # bound methods are the same type -- `(use_rank: bool, h: int = 1) -> DataFrame` --
-# and the only asymmetry is that the mixin annotates `self: _EngineProtocol`, the
+# and the only asymmetry is that the mixin annotates `self: EngineProtocol`, the
 # idiom every mixin in `_engine_*.py` uses to type `self.mu`, `self.cor` et al. That
 # makes conformance recursive (the protocol member is supplied by a method whose
 # `self` is the protocol), which mypy resolves co-inductively and 0.0.78 does not --

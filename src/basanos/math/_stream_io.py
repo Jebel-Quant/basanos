@@ -1,6 +1,6 @@
 """Persistence for `BasanosStream` — save/load of the full stream state.
 
-The archive layout is versioned by `_SAVE_FORMAT_VERSION`.  `load_stream_archive`
+The archive layout is versioned by `SAVE_FORMAT_VERSION`.  `load_stream_archive`
 validates the version and the presence of every required key before
 deserialising anything, so a stale or hand-edited archive fails with a
 descriptive error rather than a bare ``KeyError``.
@@ -20,18 +20,18 @@ import numpy as np
 
 from ..exceptions import StreamStateCorruptError
 from ._config import BasanosConfig
-from ._stream_state import _REQUIRED_KEYS, _SAVE_FORMAT_VERSION, _StreamState
+from ._stream_state import REQUIRED_KEYS, SAVE_FORMAT_VERSION, StreamState
 
 
 def save_stream_archive(
     cfg: BasanosConfig,
     assets: list[str],
-    state: _StreamState,
+    state: StreamState,
     path: str | os.PathLike[str],
 ) -> None:
     """Serialise a stream's config, assets, and state to a ``.npz`` archive.
 
-    All `_StreamState` arrays, the configuration, and the asset
+    All `StreamState` arrays, the configuration, and the asset
     list are written in a single `np.savez` call.  A stream
     restored via `load_stream_archive` produces bit-for-bit identical
     `BasanosStream.step` output.
@@ -43,10 +43,10 @@ def save_stream_archive(
         path: Destination file path.  `np.savez` appends
             ``.npz`` automatically when the suffix is absent.
     """
-    # Build the per-field dict automatically from _StreamState so that any
+    # Build the per-field dict automatically from StreamState so that any
     # new field added to the dataclass is included without manual updates.
     state_arrays: dict[str, Any] = {}
-    for field in dataclasses.fields(_StreamState):
+    for field in dataclasses.fields(StreamState):
         value = getattr(state, field.name)
         if field.name in ("sw_ret_buf", "corr_ret_buf"):
             # Sentinel: use an empty (0, 0) array to represent None so the
@@ -58,7 +58,7 @@ def save_stream_archive(
             state_arrays[field.name] = value
     np.savez(
         path,
-        format_version=np.array(_SAVE_FORMAT_VERSION),
+        format_version=np.array(SAVE_FORMAT_VERSION),
         cfg_json=np.array(cfg.model_dump_json()),
         assets=np.array(assets),
         **state_arrays,
@@ -74,16 +74,16 @@ def _validate_archive_version(data: Any) -> None:
             "Re-generate it via BasanosStream.from_warmup()."
         )
     found = int(data["format_version"])
-    if found != _SAVE_FORMAT_VERSION:
+    if found != SAVE_FORMAT_VERSION:
         raise ValueError(  # noqa: TRY003
             f"Stream file was written with format version {found}, "
-            f"but the current version is {_SAVE_FORMAT_VERSION}. "
+            f"but the current version is {SAVE_FORMAT_VERSION}. "
             "Re-generate it via BasanosStream.from_warmup()."
         )
 
 
 def _state_field_from_archive(field_name: str, raw: Any) -> Any:
-    """Deserialise a single `_StreamState` field from its archive representation."""
+    """Deserialise a single `StreamState` field from its archive representation."""
     if field_name in ("sw_ret_buf", "corr_ret_buf"):
         return raw if raw.size > 0 else None
     if field_name == "step_count":
@@ -93,7 +93,7 @@ def _state_field_from_archive(field_name: str, raw: Any) -> Any:
 
 def load_stream_archive(
     path: str | os.PathLike[str],
-) -> tuple[BasanosConfig, list[str], _StreamState]:
+) -> tuple[BasanosConfig, list[str], StreamState]:
     """Restore a stream's ``(cfg, assets, state)`` from a saved ``.npz`` archive.
 
     Args:
@@ -115,14 +115,14 @@ def load_stream_archive(
         # or archives that have been manually edited, with a descriptive error
         # instead of a bare KeyError.
         archive_keys = frozenset(data.files)
-        missing = _REQUIRED_KEYS - archive_keys
+        missing = REQUIRED_KEYS - archive_keys
         if missing:
             raise StreamStateCorruptError(missing)
         cfg = BasanosConfig.model_validate_json(data["cfg_json"].item())
         assets: list[str] = list(data["assets"])
         state_kwargs: dict[str, Any] = {
             field.name: _state_field_from_archive(field.name, data[field.name])
-            for field in dataclasses.fields(_StreamState)
+            for field in dataclasses.fields(StreamState)
         }
-    state = _StreamState(**state_kwargs)
+    state = StreamState(**state_kwargs)
     return cfg, assets, state

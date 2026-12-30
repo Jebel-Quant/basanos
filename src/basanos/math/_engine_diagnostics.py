@@ -5,7 +5,7 @@ that ``optimizer.py`` stays focused on the core position-solving logic.
 
 Classes in this module are **private implementation details**.  The public API
 is `BasanosEngine`, which inherits from
-`_DiagnosticsMixin`.
+`DiagnosticsMixin`.
 """
 
 from __future__ import annotations
@@ -18,15 +18,15 @@ import polars as pl
 from cvx.linalg import SingularMatrixError, solve, valid
 
 if TYPE_CHECKING:
-    from ._engine_protocol import _EngineProtocol
+    from ._engine_protocol import EngineProtocol
 
 _logger = logging.getLogger(__name__)
 
 
-class _DiagnosticsMixin:
+class DiagnosticsMixin:
     """Mixin providing matrix-quality and solver-quality diagnostic properties.
 
-    The consuming class must satisfy `_EngineProtocol`,
+    The consuming class must satisfy `EngineProtocol`,
     i.e. it must expose:
 
     * ``assets`` — list of asset column names
@@ -36,7 +36,7 @@ class _DiagnosticsMixin:
     """
 
     @property
-    def condition_number(self: _EngineProtocol) -> pl.DataFrame:
+    def condition_number(self: EngineProtocol) -> pl.DataFrame:
         """Condition number κ of the effective correlation matrix at each timestamp.
 
         Uses the same covariance mode as `cash_position`: for
@@ -62,7 +62,7 @@ class _DiagnosticsMixin:
         return pl.DataFrame({"date": self.prices["date"], "condition_number": pl.Series(kappas, dtype=pl.Float64)})
 
     @property
-    def effective_rank(self: _EngineProtocol) -> pl.DataFrame:
+    def effective_rank(self: EngineProtocol) -> pl.DataFrame:
         r"""Effective rank of the effective correlation matrix at each timestamp.
 
         Measures the true dimensionality of the portfolio by computing the
@@ -129,7 +129,7 @@ class _DiagnosticsMixin:
         return float(np.linalg.norm(matrix[np.ix_(finite_x, finite_x)] @ x[finite_x] - expected_mu[finite_x]))
 
     @property
-    def solver_residual(self: _EngineProtocol) -> pl.DataFrame:
+    def solver_residual(self: EngineProtocol) -> pl.DataFrame:
         r"""Per-timestamp solver residual ``‖C·x - μ‖₂``.
 
         After solving the normalised linear system ``C · x = μ`` at
@@ -153,7 +153,7 @@ class _DiagnosticsMixin:
                 residuals.append(float(np.nan))
                 continue
             expected_mu = np.nan_to_num(mu_np[i][mask])
-            residuals.append(_DiagnosticsMixin._residual_for_row(bundle.matrix, expected_mu, t))
+            residuals.append(DiagnosticsMixin._residual_for_row(bundle.matrix, expected_mu, t))
 
         return pl.DataFrame({"date": self.prices["date"], "residual": pl.Series(residuals, dtype=pl.Float64)})
 
@@ -182,7 +182,7 @@ class _DiagnosticsMixin:
             return np.where(np.abs(expected_mu) > mu_tol, x / expected_mu, np.nan)
 
     @property
-    def signal_utilisation(self: _EngineProtocol) -> pl.DataFrame:
+    def signal_utilisation(self: EngineProtocol) -> pl.DataFrame:
         r"""Per-asset signal utilisation: fraction of μ_i surviving the correlation filter.
 
         For each asset *i* and timestamp *t*, computes
@@ -217,7 +217,7 @@ class _DiagnosticsMixin:
             if bundle is None:
                 continue
             expected_mu = np.nan_to_num(mu_np[i][mask])
-            ratio = _DiagnosticsMixin._utilisation_for_row(bundle.matrix, expected_mu, t, _mu_tol)
+            ratio = DiagnosticsMixin._utilisation_for_row(bundle.matrix, expected_mu, t, _mu_tol)
             if ratio is not None:
                 util_np[i, mask] = ratio
 

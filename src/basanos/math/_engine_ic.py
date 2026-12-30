@@ -5,7 +5,7 @@ Provides information-coefficient (IC) metrics as a reusable mixin so that
 
 Classes in this module are **private implementation details**.  The public API
 is `BasanosEngine`, which inherits from
-`_SignalEvaluatorMixin`.
+`SignalEvaluatorMixin`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import polars as pl
 from scipy.stats import spearmanr
 
 if TYPE_CHECKING:
-    from ._engine_protocol import _EngineProtocol
+    from ._engine_protocol import EngineProtocol
 
 
 def _correlate(signal: np.ndarray, fwd_ret: np.ndarray, *, use_rank: bool) -> float:
@@ -47,10 +47,10 @@ def _correlate(signal: np.ndarray, fwd_ret: np.ndarray, *, use_rank: bool) -> fl
     return float(np.corrcoef(signal, fwd_ret)[0, 1])
 
 
-class _SignalEvaluatorMixin:
+class SignalEvaluatorMixin:
     """Mixin providing cross-sectional information-coefficient (IC) metrics.
 
-    The consuming class must satisfy `_EngineProtocol`,
+    The consuming class must satisfy `EngineProtocol`,
     i.e. it must expose:
 
     * ``assets`` — list of asset column names
@@ -58,7 +58,7 @@ class _SignalEvaluatorMixin:
     * ``mu`` — Polars DataFrame of expected-return signals
     """
 
-    def _ic_series(self: _EngineProtocol, use_rank: bool, h: int = 1) -> pl.DataFrame:
+    def _ic_series(self: EngineProtocol, use_rank: bool, h: int = 1) -> pl.DataFrame:
         """Compute the cross-sectional IC time series.
 
         For each timestamp *t* (from 0 to T-1-h), correlates the signal vector
@@ -109,7 +109,7 @@ class _SignalEvaluatorMixin:
 
         return pl.DataFrame({"date": ic_dates, col_name: pl.Series(ic_values, dtype=pl.Float64)})
 
-    def ic(self: _EngineProtocol, h: int = 1) -> pl.DataFrame:
+    def ic(self: EngineProtocol, h: int = 1) -> pl.DataFrame:
         """Cross-sectional Pearson Information Coefficient (IC) time series.
 
         For each timestamp *t*, computes the Pearson correlation between the
@@ -137,7 +137,7 @@ class _SignalEvaluatorMixin:
         """
         return self._ic_series(use_rank=False, h=h)
 
-    def rank_ic(self: _EngineProtocol, h: int = 1) -> pl.DataFrame:
+    def rank_ic(self: EngineProtocol, h: int = 1) -> pl.DataFrame:
         """Cross-sectional Spearman Rank Information Coefficient time series.
 
         Identical to `ic` but uses the Spearman rank correlation
@@ -158,7 +158,7 @@ class _SignalEvaluatorMixin:
         """
         return self._ic_series(use_rank=True, h=h)
 
-    def ic_mean(self: _EngineProtocol, h: int = 1) -> float:
+    def ic_mean(self: EngineProtocol, h: int = 1) -> float:
         """Mean of the IC time series, ignoring NaN values.
 
         Args:
@@ -172,7 +172,7 @@ class _SignalEvaluatorMixin:
         finite = arr[np.isfinite(arr)]
         return float(np.mean(finite)) if len(finite) > 0 else float("nan")
 
-    def ic_std(self: _EngineProtocol, h: int = 1) -> float:
+    def ic_std(self: EngineProtocol, h: int = 1) -> float:
         """Standard deviation of the IC time series, ignoring NaN values.
 
         Uses ``ddof=1`` (sample standard deviation).
@@ -188,7 +188,7 @@ class _SignalEvaluatorMixin:
         finite = arr[np.isfinite(arr)]
         return float(np.std(finite, ddof=1)) if len(finite) > 1 else float("nan")
 
-    def icir(self: _EngineProtocol, h: int = 1) -> float:
+    def icir(self: EngineProtocol, h: int = 1) -> float:
         """Information Coefficient Information Ratio (ICIR).
 
         Defined as ``IC mean / IC std``.  A higher absolute ICIR indicates a
@@ -211,7 +211,7 @@ class _SignalEvaluatorMixin:
             return float("nan")
         return float(mean / std)
 
-    def rank_ic_mean(self: _EngineProtocol, h: int = 1) -> float:
+    def rank_ic_mean(self: EngineProtocol, h: int = 1) -> float:
         """Mean of the Rank IC time series, ignoring NaN values.
 
         Args:
@@ -225,7 +225,7 @@ class _SignalEvaluatorMixin:
         finite = arr[np.isfinite(arr)]
         return float(np.mean(finite)) if len(finite) > 0 else float("nan")
 
-    def rank_ic_std(self: _EngineProtocol, h: int = 1) -> float:
+    def rank_ic_std(self: EngineProtocol, h: int = 1) -> float:
         """Standard deviation of the Rank IC time series, ignoring NaN values.
 
         Uses ``ddof=1`` (sample standard deviation).

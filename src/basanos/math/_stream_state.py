@@ -1,6 +1,6 @@
 """State containers for the incremental (streaming) optimiser.
 
-Defines the mutable per-instance state carrier (`_StreamState`), the frozen
+Defines the mutable per-instance state carrier (`StreamState`), the frozen
 per-step output (`StepResult`), and the on-disk format version that the
 persistence layer in :mod:`basanos.math._stream_io` writes and validates.
 
@@ -21,11 +21,11 @@ from ._engine_solve_base import SolveStatus
 #: a backward-incompatible way.  ``load`` asserts the stored
 #: value matches before deserialising anything, so callers get a clear error
 #: instead of a silent ``KeyError`` or wrong state.
-_SAVE_FORMAT_VERSION: int = 3
+SAVE_FORMAT_VERSION: int = 3
 
 
 @dataclasses.dataclass
-class _StreamState:
+class StreamState:
     """Mutable state carrier for one `BasanosStream` instance.
 
     All arrays are updated in-place (or replaced) by ``BasanosStream.step()``.
@@ -137,14 +137,14 @@ class _StreamState:
 
 
 #: Keys that ``save`` writes to the ``.npz`` archive for
-#: `_StreamState` fields.  Derived automatically from
-#: `dataclasses.fields` so that adding a new field to ``_StreamState``
+#: `StreamState` fields.  Derived automatically from
+#: `dataclasses.fields` so that adding a new field to ``StreamState``
 #: is sufficient — no manual update here is required.
 #:
 #: The three non-state keys (``format_version``, ``cfg_json``, ``assets``) are
-#: added explicitly because they are not fields of ``_StreamState`` itself.
-_REQUIRED_KEYS: frozenset[str] = frozenset(
-    {f.name for f in dataclasses.fields(_StreamState)} | {"format_version", "cfg_json", "assets"}
+#: added explicitly because they are not fields of ``StreamState`` itself.
+REQUIRED_KEYS: frozenset[str] = frozenset(
+    {f.name for f in dataclasses.fields(StreamState)} | {"format_version", "cfg_json", "assets"}
 )
 
 
