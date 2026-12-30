@@ -27,15 +27,7 @@ import warnings
 import numpy as np
 import polars as pl
 import pytest
-from cvx.linalg import IllConditionedMatrixWarning, solve
-
-try:  # cvx-linalg >= 1.0 re-exports the public constant at the package root
-    from cvx.linalg import DEFAULT_COND_THRESHOLD as _DEFAULT_COND_THRESHOLD
-except ImportError:
-    try:  # cvx-linalg >= 0.7 exposed the public name under .solve
-        from cvx.linalg.solve import DEFAULT_COND_THRESHOLD as _DEFAULT_COND_THRESHOLD  # type: ignore[attr-defined]
-    except ImportError:  # older cvx-linalg only exposes the private name
-        from cvx.linalg.solve import _DEFAULT_COND_THRESHOLD
+from cvx.linalg import DEFAULT_COND_THRESHOLD, IllConditionedMatrixWarning, solve
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.extra import numpy as np_st
@@ -82,7 +74,7 @@ def test_near_singular_corr_warns_ill_conditioned() -> None:
     matrix = np.diag([1.0, eps])
     rhs = np.array([1.0, 1.0])
 
-    assert float(np.linalg.cond(matrix)) > _DEFAULT_COND_THRESHOLD
+    assert float(np.linalg.cond(matrix)) > DEFAULT_COND_THRESHOLD
 
     with pytest.warns(IllConditionedMatrixWarning, match="condition number"):
         x = solve(matrix=matrix, rhs=rhs)
@@ -172,7 +164,7 @@ def test_shrink_one_collinear_assets_emits_warning_or_degenerates() -> None:
 def test_ill_conditioned_warning_threshold_is_1e12() -> None:
     """IllConditionedMatrixWarning fires for κ > 1e12 but not for κ = 1e12 exactly.
 
-    The documented threshold in ``_linalg._DEFAULT_COND_THRESHOLD`` is 1e12.
+    The documented threshold in ``cvx.linalg.DEFAULT_COND_THRESHOLD`` is 1e12.
     The internal guard uses a *strict* greater-than comparison (``cond >
     threshold``), so a matrix with condition number *exactly* 1e12 must NOT
     trigger the warning.

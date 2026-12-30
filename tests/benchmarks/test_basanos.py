@@ -12,7 +12,6 @@ import numpy as np
 import polars as pl
 import pytest
 from jquantstats import Portfolio
-from jquantstats._stats import Stats
 
 from basanos.math import BasanosStream, SlidingWindowConfig
 from basanos.math.optimizer import BasanosConfig, BasanosEngine
@@ -272,12 +271,12 @@ class TestStatsBenchmarks:
     """Benchmark Stats computations on portfolio returns."""
 
     @pytest.fixture
-    def stats_252_5(self, pf_252_5) -> Stats:
+    def stats_252_5(self, pf_252_5):
         """Stats built from the 252-day portfolio."""
         return pf_252_5.stats
 
     @pytest.fixture
-    def stats_1260_5(self, pf_1260_5) -> Stats:
+    def stats_1260_5(self, pf_1260_5):
         """Stats built from the 1260-day portfolio."""
         return pf_1260_5.stats
 
