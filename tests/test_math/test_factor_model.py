@@ -15,15 +15,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from cvx.linalg import DimensionMismatchError, IllConditionedMatrixWarning, SingularMatrixError
-
-try:  # cvx-linalg >= 1.0 re-exports the public constant at the package root
-    from cvx.linalg import DEFAULT_COND_THRESHOLD as _DEFAULT_COND_THRESHOLD
-except ImportError:
-    try:  # cvx-linalg >= 0.7 exposed the public name under .solve
-        from cvx.linalg.solve import DEFAULT_COND_THRESHOLD as _DEFAULT_COND_THRESHOLD  # type: ignore[attr-defined]
-    except ImportError:  # older cvx-linalg only exposes the private name
-        from cvx.linalg.solve import _DEFAULT_COND_THRESHOLD
+from cvx.linalg import DEFAULT_COND_THRESHOLD, DimensionMismatchError, IllConditionedMatrixWarning, SingularMatrixError
 
 from basanos.exceptions import FactorModelError
 from basanos.math._factor_model import FactorModel
@@ -370,7 +362,7 @@ def test_solve_warns_ill_conditioned_factor_covariance():
     """IllConditionedMatrixWarning must fire when factor_covariance is ill-conditioned.
 
     A diagonal factor_covariance with entries (1.0, 1e-13) has condition
-    number 1e13 > _DEFAULT_COND_THRESHOLD (1e12).  The warning must be
+    number 1e13 > DEFAULT_COND_THRESHOLD (1e12).  The warning must be
     emitted before the Woodbury solve proceeds.
     """
     n, k = 4, 2
@@ -381,7 +373,7 @@ def test_solve_warns_ill_conditioned_factor_covariance():
     d = np.ones(n)
     fm = FactorModel(factor_loadings=b_mat, factor_covariance=f_mat, idiosyncratic_var=d)
 
-    assert float(np.linalg.cond(f_mat)) > _DEFAULT_COND_THRESHOLD
+    assert float(np.linalg.cond(f_mat)) > DEFAULT_COND_THRESHOLD
 
     rhs = rng.standard_normal(n)
     with pytest.warns(IllConditionedMatrixWarning, match="condition number"):
@@ -460,10 +452,10 @@ def test_woodbury_condition_number_increases_with_ill_conditioned_factor_covaria
 
 
 def test_woodbury_condition_number_consistent_with_solve_warning():
-    """woodbury_condition_number > _DEFAULT_COND_THRESHOLD must coincide with IllConditionedMatrixWarning.
+    """woodbury_condition_number > DEFAULT_COND_THRESHOLD must coincide with IllConditionedMatrixWarning.
 
     When the inner Woodbury matrix is ill-conditioned (condition number exceeds
-    ``_DEFAULT_COND_THRESHOLD``), both the warning from ``solve()`` and a large
+    ``DEFAULT_COND_THRESHOLD``), both the warning from ``solve()`` and a large
     ``woodbury_condition_number`` must be observed.
     """
     rng = np.random.default_rng(3)
@@ -474,7 +466,7 @@ def test_woodbury_condition_number_consistent_with_solve_warning():
     d = np.ones(n)
     fm = FactorModel(factor_loadings=b_mat, factor_covariance=f_mat, idiosyncratic_var=d)
 
-    assert fm.woodbury_condition_number > _DEFAULT_COND_THRESHOLD
+    assert fm.woodbury_condition_number > DEFAULT_COND_THRESHOLD
 
     rhs = rng.standard_normal(n)
     with pytest.warns(IllConditionedMatrixWarning, match="condition number"):
