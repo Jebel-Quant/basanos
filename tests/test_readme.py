@@ -1,9 +1,8 @@
 """Run the README's ``pycon`` examples as doctests.
 
 The README writes its examples as ``pycon`` transcripts — ``>>>`` prompts with
-the expected output inline. ``pytest-rhiza``'s README checks only execute
-``python`` fences, so without this test nothing notices when an example drifts
-from what the library actually returns.
+the expected output inline. This test fails when an example drifts from what
+the library actually returns.
 
 The fences are run in document order with shared globals, because the README
 reads top to bottom: later examples reuse the names earlier ones define. They
