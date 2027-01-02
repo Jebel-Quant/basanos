@@ -2,6 +2,7 @@ name: Link Check
 
 on:
   push:
+    branches: [main]
   pull_request:
     paths: [README.md]
   schedule:
@@ -11,8 +12,14 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded runs for the same pull request or branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   link-check:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
 
     # Both lychee passes below check the same links the same way, so the argument
@@ -25,7 +32,7 @@ jobs:
         README.md
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       # lychee's own --max-retries cannot cover a transient 5xx here, so the retry
       # is built out of two passes. `RetryExt for ErrorKind`
@@ -42,7 +49,7 @@ jobs:
       # badge-host blip -- goes red.
       - name: Check links in README.md
         id: link-check
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: ${{ env.LYCHEE_ARGS }}
           fail: false
@@ -53,7 +60,7 @@ jobs:
 
       - name: Re-check links in README.md
         if: steps.link-check.outputs.exit_code != '0'
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: ${{ env.LYCHEE_ARGS }}
           fail: true
